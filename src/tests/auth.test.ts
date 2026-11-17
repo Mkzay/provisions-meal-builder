@@ -120,7 +120,7 @@ describe("Authentication, Database & Multi-Owner Support", () => {
     });
 
     it("has no secret-looking literal in the auth source files", () => {
-      for (const file of ["src/auth.config.ts", "src/auth.ts", "src/middleware.ts"]) {
+      for (const file of ["src/auth.config.ts", "src/auth.ts", "src/proxy.ts"]) {
         const source = fs.readFileSync(path.resolve(process.cwd(), file), "utf-8");
         expect(source).not.toMatch(/["'`][A-Za-z0-9+/=_-]{32,}["'`]/);
       }

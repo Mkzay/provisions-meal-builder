@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { parseMealLog, parseRatingUpdate, readJson } from "@/lib/api-validation";
-import { getSessionOwner } from "@/lib/owner-authorization";
+import { getSessionAccount } from "@/lib/owner-authorization";
 import {
   fetchDbOwnerMealRatings,
   logDbMeal,
@@ -12,13 +12,13 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const owner = getSessionOwner(await auth());
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const parsed = parseMealLog(await readJson(req), owner);
+    const parsed = parseMealLog(await readJson(req), account.ownerName);
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-    const result = await logDbMeal(parsed.value);
+    const result = await logDbMeal(parsed.value, account);
     return NextResponse.json(result);
   } catch (error) {
     console.error("API error logging meal:", error);
@@ -31,13 +31,13 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const owner = getSessionOwner(await auth());
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const parsed = parseRatingUpdate(await readJson(req));
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-    const result = await updateDbMealRating(parsed.value.id, parsed.value.rating, owner);
+    const result = await updateDbMealRating(parsed.value.id, parsed.value.rating, account);
     return NextResponse.json(result);
   } catch (error) {
     console.error("API error updating meal rating:", error);
@@ -48,13 +48,13 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
-/** Ratings always belong to the signed-in owner. No query parameter can change that. */
+/** Ratings always belong to the signed-in account. No query parameter can change that. */
 export async function GET() {
   try {
-    const owner = getSessionOwner(await auth());
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const ratings = await fetchDbOwnerMealRatings(owner);
+    const ratings = await fetchDbOwnerMealRatings(account);
     return NextResponse.json(
       { ratings },
       { headers: { "Cache-Control": "private, no-cache, no-store, must-revalidate" } }

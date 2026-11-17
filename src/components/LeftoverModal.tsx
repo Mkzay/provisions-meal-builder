@@ -1,8 +1,8 @@
 "use client";
 
+import { ModalShell } from "@/components/ModalShell";
 import { LeftoverDecision, MealSource, MealType } from "@/lib/types";
 import { Check, CheckCircle, Package, Sparkle, X, XCircle } from "@/components/icons";
-import { AnimatePresence, motion } from "framer-motion";
 import React, { useState } from "react";
 
 interface LeftoverModalProps {
@@ -39,16 +39,6 @@ export const LeftoverModal: React.FC<LeftoverModalProps> = ({
     : mainIngredient || "Leftover Meal";
 
   const [customName, setCustomName] = useState(defaultNewName);
-
-  // Keyboard Escape listener for impeccable a11y
-  React.useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -90,22 +80,13 @@ export const LeftoverModal: React.FC<LeftoverModalProps> = ({
   };
 
   return (
-    <AnimatePresence>
-      <div 
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-foreground/40 backdrop-blur-md"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="leftover-modal-title"
-      >
-        <motion.div
-          initial={{ opacity: 0, y: 28 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 28 }}
-          transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-          className="w-full max-w-md max-h-[92dvh] sm:max-h-[88vh] bg-surface dark:bg-stone-900 border-[2.5px] border-ink dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl p-6 sm:p-7 shadow-brutal-lg dark:shadow-brutal-dark-lg overflow-y-auto no-scrollbar modal-scroll-contain relative"
-        >
+    <ModalShell
+      onClose={onClose}
+      labelledBy="leftover-modal-title"
+      handleClassName="-mt-4 mb-2"
+      panelClassName="w-full max-w-md max-h-[92dvh] sm:max-h-[88vh] bg-surface dark:bg-stone-900 border-[2.5px] border-ink dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl p-6 sm:p-7 shadow-brutal-lg dark:shadow-brutal-dark-lg overflow-y-auto no-scrollbar modal-scroll-contain relative"
+    >
           {/* Mobile Bottom Sheet Pull Bar */}
-          <div className="sm:hidden w-12 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-full mx-auto -mt-2 mb-4 shrink-0" />
           {step === "ask" && (
             <div className="space-y-5 text-center">
               <div className="w-14 h-14 rounded-2xl bg-saffron-300 dark:bg-amber-950/60 border-2 border-ink dark:border-amber-500/40 text-ink dark:text-amber-300 flex items-center justify-center mx-auto shadow-brutal-sm dark:shadow-brutal-dark-sm">
@@ -205,8 +186,6 @@ export const LeftoverModal: React.FC<LeftoverModalProps> = ({
               </button>
             </div>
           )}
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        </ModalShell>
   );
 };

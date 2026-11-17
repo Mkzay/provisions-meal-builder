@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalShell } from "@/components/ModalShell";
 import {
   Bell,
   BellRinging,
@@ -18,7 +19,6 @@ import {
 } from "@/lib/notifications";
 import { DayOfWeek, NotificationConfig, ReminderFrequency } from "@/lib/types";
 import { ReminderPicker } from "@/components/ReminderPickers";
-import { AnimatePresence, motion } from "framer-motion";
 import React, { useEffect, useState } from "react";
 
 interface NotificationModalProps {
@@ -65,16 +65,6 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
     }
   }, [isOpen]);
 
-  // Keyboard Escape listener for impeccable a11y
-  React.useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
   const updateConfig = (updated: NotificationConfig) => {
     setConfig(updated);
     saveNotificationConfig(updated, owner);
@@ -119,23 +109,12 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
-      <div 
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-stone-900/60 backdrop-blur-xs"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="notification-modal-title"
-      >
-        <motion.div
-          initial={{ opacity: 0, y: 28 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 28 }}
-          transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-          className="relative w-full max-w-lg max-h-[92dvh] sm:max-h-[88vh] flex flex-col bg-[#FAF8F5] dark:bg-stone-900 border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl shadow-brutal-lg dark:shadow-brutal-dark-lg overflow-hidden"
-        >
+    <ModalShell
+      onClose={onClose}
+      labelledBy="notification-modal-title"
+      panelClassName="relative w-full max-w-lg max-h-[92dvh] sm:max-h-[88vh] flex flex-col bg-[#FAF8F5] dark:bg-stone-900 border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl shadow-brutal-lg dark:shadow-brutal-dark-lg overflow-hidden"
+    >
           {/* Mobile Bottom Sheet Pull Bar */}
-          <div className="sm:hidden w-12 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-full mx-auto mt-2.5 mb-0.5 shrink-0" />
-
           {/* Pinned Header */}
           <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b-2 border-stone-900 dark:border-stone-800 shrink-0 bg-[#FAF8F5] dark:bg-stone-900">
             <div className="flex items-center gap-3">
@@ -375,8 +354,6 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
               Done
             </button>
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        </ModalShell>
   );
 };

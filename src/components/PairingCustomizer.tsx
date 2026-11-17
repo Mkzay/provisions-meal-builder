@@ -17,7 +17,7 @@ import {
   getSuggestedComboName,
 } from "@/lib/pairings";
 import { Ingredient, MealType, NutrientTag, PairingResult } from "@/lib/types";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 interface PairingCustomizerProps {
   selectedMain: Ingredient;
@@ -44,7 +44,6 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
   );
   const [isChangingProtein, setIsChangingProtein] = useState(false);
   const [isChangingSides, setIsChangingSides] = useState(false);
-  const [aiSanitized, setAiSanitized] = useState<{ dishName?: string; culinaryNote?: string } | null>(null);
 
   // Dynamic blueprint resolution based on current selections
   const inStockContext = [selectedMain, ...(selectedProtein ? [selectedProtein] : []), ...selectedSupplementaries];
@@ -54,41 +53,8 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
     : getSuggestedComboName(selectedMain.name, selectedProtein?.name, selectedSupplementaries.map((s) => s.name));
   const curatedNote = activeBlueprint?.culinaryNote || pairingResult.culinaryNote;
 
-  // Background AI inspection with silent fallback
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    setAiSanitized(null);
-
-    fetch("/api/curate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        main: selectedMain.name,
-        protein: selectedProtein?.name,
-        supplementary: selectedSupplementaries.map((s) => s.name),
-        mealType,
-        dishName: curatedTitle,
-        culinaryNote: curatedNote,
-      }),
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data?.success && data.dishName && data.culinaryNote) {
-          setAiSanitized({ dishName: data.dishName, culinaryNote: data.culinaryNote });
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [selectedMain.id, selectedProtein?.id, selectedSupplementaries.map((side) => side.id).join(","), mealType, curatedTitle, curatedNote]);
-
-  const displayTitle = aiSanitized?.dishName || curatedTitle;
-  const displayNote = aiSanitized?.culinaryNote || curatedNote;
+  const displayTitle = curatedTitle;
+  const displayNote = curatedNote;
 
   const comboTags = getComboNutrientTags(
     selectedMain,

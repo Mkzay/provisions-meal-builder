@@ -13,7 +13,11 @@ function getCatalogueKey(owner?: string): string {
 }
 
 const OFFLINE_OUTBOX_KEY = "provisions_offline_outbox_v1";
-export type OfflineMutation = { type: string; payload: any; timestamp: number };
+export type OfflineMutation = {
+  type: string;
+  payload: MealLogEntry | LeftoverDecision | AddSupplyInput;
+  timestamp: number;
+};
 
 export function loadCachedCatalogue(owner?: string): KitchenCatalogue {
   if (typeof window === "undefined") {

@@ -62,7 +62,7 @@ export default auth((req) => {
 
   return NextResponse.next();
   } catch (error) {
-    console.error("Middleware caught error:", error);
+    console.error("Proxy caught error:", error);
     if (req.nextUrl.pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

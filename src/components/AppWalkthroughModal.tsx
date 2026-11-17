@@ -7,8 +7,9 @@ import {
   PantryPlatePreview,
   SwapDemoPreview,
 } from "@/components/WalkthroughPreviews";
-import { AnimatePresence, motion, PanInfo } from "framer-motion";
-import React, { useEffect, useRef, useState } from "react";
+import { ModalShell } from "@/components/ModalShell";
+import { motion, PanInfo } from "framer-motion";
+import React, { useEffect, useState } from "react";
 
 interface AppWalkthroughModalProps {
   isOpen: boolean;
@@ -59,19 +60,9 @@ export const AppWalkthroughModal: React.FC<AppWalkthroughModalProps> = ({
   owner,
 }) => {
   const [currentStep, setCurrentStep] = useState(0);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const previousFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setCurrentStep(0);
-      previousFocus.current = document.activeElement as HTMLElement;
-      requestAnimationFrame(() =>
-        dialogRef.current?.querySelector<HTMLElement>("button")?.focus()
-      );
-    } else {
-      previousFocus.current?.focus();
-    }
+    if (isOpen) setCurrentStep(0);
   }, [isOpen]);
 
   const triggerHaptic = (ms = 8) => {
@@ -103,29 +94,12 @@ export const AppWalkthroughModal: React.FC<AppWalkthroughModalProps> = ({
     }
   };
 
-  // Keyboard navigation & a11y focus trapping (iPad/Desktop friendly)
+  // Arrow keys step through the tour. Escape, Tab and focus are handled by ModalShell.
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleFinish();
       if (e.key === "ArrowRight") handleNext();
       if (e.key === "ArrowLeft") handlePrev();
-      if (e.key === "Tab" && dialogRef.current) {
-        const focusable = Array.from(
-          dialogRef.current.querySelectorAll<HTMLElement>(
-            "button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
-          )
-        );
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last?.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first?.focus();
-        }
-      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -151,24 +125,11 @@ export const AppWalkthroughModal: React.FC<AppWalkthroughModalProps> = ({
   const StepComponent = step.Component;
 
   return (
-    <AnimatePresence>
-      <div
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-stone-900/60 backdrop-blur-xs"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="walkthrough-title"
-      >
-        <motion.div
-          ref={dialogRef}
-          initial={{ opacity: 0, y: 32, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 32, scale: 0.96 }}
-          transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-          className="relative w-full max-w-lg bg-[#FAF8F5] dark:bg-[#141210] border-t-[2.5px] sm:border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl shadow-brutal-lg dark:shadow-brutal-dark overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]"
-        >
-          {/* Mobile Bottom-Sheet Pull Indicator */}
-          <div className="sm:hidden w-12 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-full mx-auto mt-2.5 mb-1 shrink-0" />
-
+    <ModalShell
+      onClose={handleFinish}
+      labelledBy="walkthrough-title"
+      panelClassName="relative w-full max-w-lg bg-[#FAF8F5] dark:bg-[#141210] border-t-[2.5px] sm:border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl shadow-brutal-lg dark:shadow-brutal-dark overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]"
+    >
           {/* Story-Style Segmented Progress Bar */}
           <div className="flex items-center gap-1.5 px-5 pt-3 pb-1 shrink-0">
             {STEPS.map((_, idx) => (
@@ -290,8 +251,6 @@ export const AppWalkthroughModal: React.FC<AppWalkthroughModalProps> = ({
               )}
             </button>
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+    </ModalShell>
   );
 };

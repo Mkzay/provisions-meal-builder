@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { parseWeightEntry, readJson } from "@/lib/api-validation";
-import { getSessionOwner } from "@/lib/owner-authorization";
+import { getSessionAccount } from "@/lib/owner-authorization";
 import {
   addDbWeightLogEntry,
   deleteDbWeightLogEntry,
@@ -15,10 +15,10 @@ const NO_STORE = { "Cache-Control": "private, no-cache, no-store, must-revalidat
 // Errors are logged without their payload: this route handles weight entries.
 export async function GET() {
   try {
-    const owner = getSessionOwner(await auth());
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const logs = await fetchDbWeightLogs(owner);
+    const logs = await fetchDbWeightLogs(account);
     return NextResponse.json({ logs }, { headers: NO_STORE });
   } catch {
     console.error("API error fetching progress log");
@@ -31,13 +31,13 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const owner = getSessionOwner(await auth());
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const parsed = parseWeightEntry(await readJson(req));
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-    const result = await addDbWeightLogEntry(owner, parsed.value.weight, parsed.value.date);
+    const result = await addDbWeightLogEntry(account, parsed.value.weight, parsed.value.date);
     return NextResponse.json(result, { headers: NO_STORE });
   } catch {
     console.error("API error adding progress log entry");
@@ -50,8 +50,8 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const owner = getSessionOwner(await auth());
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     let id = new URL(req.url).searchParams.get("id");
     if (!id) {
@@ -67,7 +67,7 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    const result = await deleteDbWeightLogEntry(id, owner);
+    const result = await deleteDbWeightLogEntry(id, account);
     return NextResponse.json(result);
   } catch {
     console.error("API error deleting progress log entry");

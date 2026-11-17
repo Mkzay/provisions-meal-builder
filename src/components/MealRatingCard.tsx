@@ -1,9 +1,9 @@
 "use client";
 
+import { ModalShell } from "@/components/ModalShell";
 import { SmileyMeh, ThumbsDown, ThumbsUp, X } from "@/components/icons";
 import { MealRating } from "@/lib/types";
-import { AnimatePresence, motion } from "framer-motion";
-import React, { useEffect } from "react";
+import React from "react";
 
 interface MealRatingCardProps {
   isOpen: boolean;
@@ -19,32 +19,15 @@ export const MealRatingCard: React.FC<MealRatingCardProps> = ({
   onSkip,
 }) => {
   // ESC key listener for accessibility
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onSkip();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onSkip]);
-
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
-      <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="rating-title"
-      >
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 12 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          className="relative w-full max-w-sm bg-amber-50 dark:bg-stone-900 border-3 border-stone-900 dark:border-stone-700 rounded-3xl p-6 shadow-brutal dark:shadow-brutal-dark text-stone-900 dark:text-stone-100"
-        >
+    <ModalShell
+      onClose={onSkip}
+      labelledBy="rating-title"
+      variant="center"
+      panelClassName="relative w-full max-w-sm bg-amber-50 dark:bg-stone-900 border-3 border-stone-900 dark:border-stone-700 rounded-3xl p-6 shadow-brutal dark:shadow-brutal-dark text-stone-900 dark:text-stone-100"
+    >
           {/* Close / Skip top corner button */}
           <button
             onClick={onSkip}
@@ -114,8 +97,6 @@ export const MealRatingCard: React.FC<MealRatingCardProps> = ({
               Skip, leave unrated
             </button>
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        </ModalShell>
   );
 };

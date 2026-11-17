@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { getSql } from "./db";
-import { initDatabaseSchema } from "./db-schema";
+import { ensureSchema } from "./db-schema";
 import { resolveLeftoverAction } from "./flow-logic";
+import { Account } from "./owner-authorization";
 import { SEED_CATALOGUE } from "./seed-data";
 import {
   AddSupplyInput,
   Ingredient,
+  IngredientRole,
   KitchenCatalogue,
   LeftoverDecision,
   MealType,
@@ -13,128 +15,103 @@ import {
   ReadyMeal,
 } from "./types";
 
-let schemaInitialized = false;
-
-async function ensureSchema() {
-  if (!schemaInitialized) {
-    await initDatabaseSchema();
-    schemaInitialized = true;
-  }
+function emptyCatalogue(isCachedFallback: boolean): KitchenCatalogue {
+  return { ingredients: [], readyMeals: [], lastSynced: new Date().toISOString(), isCachedFallback };
 }
 
 /**
- * Fetches ingredients and ready meals for an owner from Neon Postgres.
- * For new owners, returns an empty pantry (seeding starter staples is opt-in).
+ * Fetches the account's ingredients and ready meals.
+ * New accounts start with an empty pantry (starter staples are opt-in).
  */
-export async function fetchDbCatalogue(owner: string): Promise<KitchenCatalogue> {
+export async function fetchDbCatalogue(account: Account): Promise<KitchenCatalogue> {
   const sql = getSql();
-  if (!owner.trim()) {
-    return { ingredients: [], readyMeals: [], lastSynced: new Date().toISOString(), isCachedFallback: true };
-  }
   if (!sql) {
     return {
-      ingredients: SEED_CATALOGUE.ingredients.map((i) => ({ ...i, owner })),
-      readyMeals: [],
-      lastSynced: new Date().toISOString(),
-      isCachedFallback: true,
+      ...emptyCatalogue(true),
+      ingredients: SEED_CATALOGUE.ingredients.map((i) => ({ ...i, owner: account.ownerName })),
     };
   }
 
   try {
     await ensureSchema();
-    const targetOwner = owner.trim().toLowerCase();
 
-    // 1. Fetch pantry ingredients
     const ingRows = await sql`
       SELECT id, owner, name, category, available, meal_types, nutrient_tags
       FROM pantry_ingredients
-      WHERE LOWER(owner) = ${targetOwner}
+      WHERE user_id = ${account.userId}
       ORDER BY name ASC;
     `;
 
-    // 2. Fetch ready meals
     const mealRows = await sql`
       SELECT id, owner, name, available, meal_types, nutrient_tags
       FROM ready_meals
-      WHERE LOWER(owner) = ${targetOwner}
+      WHERE user_id = ${account.userId}
       ORDER BY name ASC;
     `;
 
-    // Note: Automatic seeding is disabled (Option B) so new accounts start with an empty pantry.
-    // Starter staples can be loaded opt-in by the user via the UI.
-
-    const ingredients: Ingredient[] = ingRows.map((r: any) => ({
-      id: r.id, name: r.name, role: r.category as any, owner: r.owner,
-      available: Boolean(r.available), mealTypes: (r.meal_types || []) as MealType[],
-      nutrientTags: (r.nutrient_tags || []) as NutrientTag[],
-    }));
-
-    const readyMeals: ReadyMeal[] = mealRows.map((r: any) => ({
-      id: r.id, name: r.name, owner: r.owner, available: Boolean(r.available),
+    const ingredients: Ingredient[] = ingRows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      role: r.category as IngredientRole,
+      owner: r.owner,
+      available: Boolean(r.available),
       mealTypes: (r.meal_types || []) as MealType[],
       nutrientTags: (r.nutrient_tags || []) as NutrientTag[],
     }));
 
-    return {
-      ingredients,
-      readyMeals,
-      lastSynced: new Date().toISOString(),
-      isCachedFallback: false,
-    };
+    const readyMeals: ReadyMeal[] = mealRows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      owner: r.owner,
+      available: Boolean(r.available),
+      mealTypes: (r.meal_types || []) as MealType[],
+      nutrientTags: (r.nutrient_tags || []) as NutrientTag[],
+    }));
+
+    return { ingredients, readyMeals, lastSynced: new Date().toISOString(), isCachedFallback: false };
   } catch (error) {
     console.error("Error fetching catalogue from Neon DB:", error);
-    return {
-      ingredients: [],
-      readyMeals: [],
-      lastSynced: new Date().toISOString(),
-      isCachedFallback: true,
-    };
+    return emptyCatalogue(true);
   }
 }
 
 /**
- * Seeds starting verified Nigerian ingredients into Postgres for an owner (opt-in; ingredients only, never ready meals).
+ * Adds the starter ingredients to the account's pantry (opt-in; ingredients only,
+ * never ready meals). Items the account already has, by name, are left alone.
  */
-export async function seedStarterPantryForOwner(owner: string): Promise<void> {
+export async function seedStarterPantryForOwner(account: Account): Promise<void> {
   const sql = getSql();
   if (!sql) return;
 
   await ensureSchema();
-  const targetOwner = owner.trim();
 
   for (const ing of SEED_CATALOGUE.ingredients) {
-    const id = `ing-${targetOwner.toLowerCase()}-${ing.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
     await sql`
-      INSERT INTO pantry_ingredients (id, owner, name, category, available, meal_types, nutrient_tags)
-      VALUES (
-        ${id},
-        ${targetOwner},
+      INSERT INTO pantry_ingredients (id, user_id, owner, name, category, available, meal_types, nutrient_tags)
+      SELECT
+        ${`ing-${randomUUID()}`},
+        ${account.userId},
+        ${account.ownerName},
         ${ing.name},
         ${ing.role},
         ${ing.available ?? true},
-        ${ing.mealTypes || []},
-        ${ing.nutrientTags || []}
-      )
-      ON CONFLICT (id) DO NOTHING;
+        ${ing.mealTypes || []}::text[],
+        ${ing.nutrientTags || []}::text[]
+      WHERE NOT EXISTS (
+        SELECT 1 FROM pantry_ingredients
+        WHERE user_id = ${account.userId} AND LOWER(name) = LOWER(${ing.name})
+      );
     `;
   }
-
-  await sql`
-    INSERT INTO user_pantry_settings (owner, seeded)
-    VALUES (${targetOwner.toLowerCase()}, TRUE)
-    ON CONFLICT (owner) DO UPDATE SET updated_at = NOW();
-  `;
 }
 
 /**
- * Adds an ingredient or ready meal to Postgres.
+ * Adds an ingredient or ready meal to the account's kitchen.
  */
 export async function addDbSupply(
-  input: AddSupplyInput
+  input: AddSupplyInput,
+  account: Account
 ): Promise<{ success: boolean; id?: string }> {
-  const owner = input.owner?.trim();
-  if (!owner) return { success: false };
-
   const sql = getSql();
   if (!sql) {
     return { success: true, id: `local-${Date.now()}` };
@@ -143,19 +120,21 @@ export async function addDbSupply(
   try {
     await ensureSchema();
     const cleanName = input.name.trim();
+    const available = input.available !== undefined ? input.available : true;
 
     if (input.kind === "ingredient") {
       const id = `ing-${randomUUID()}`;
       await sql`
-        INSERT INTO pantry_ingredients (id, owner, name, category, available, meal_types, nutrient_tags)
+        INSERT INTO pantry_ingredients (id, user_id, owner, name, category, available, meal_types, nutrient_tags)
         VALUES (
           ${id},
-          ${owner},
+          ${account.userId},
+          ${account.ownerName},
           ${cleanName},
           ${input.role || "Main"},
-          ${input.available !== undefined ? input.available : true},
-          ${input.mealTypes || []},
-          ${[]}
+          ${available},
+          ${input.mealTypes || []}::text[],
+          '{}'
         );
       `;
       return { success: true, id };
@@ -164,20 +143,21 @@ export async function addDbSupply(
     if (input.kind === "ready_meal") {
       const id = `ready-${randomUUID()}`;
       await sql`
-        INSERT INTO ready_meals (id, owner, name, available, meal_types, nutrient_tags)
+        INSERT INTO ready_meals (id, user_id, owner, name, available, meal_types, nutrient_tags)
         VALUES (
           ${id},
-          ${owner},
+          ${account.userId},
+          ${account.ownerName},
           ${cleanName},
-          ${input.available !== undefined ? input.available : true},
-          ${input.mealTypes || []},
-          ${[]}
+          ${available},
+          ${input.mealTypes || []}::text[],
+          '{}'
         );
       `;
       return { success: true, id };
     }
 
-    return { success: true, id: `local-${Date.now()}` };
+    return { success: false };
   } catch (error) {
     console.error("Failed to add supply to Postgres:", error);
     return { success: false };
@@ -185,32 +165,29 @@ export async function addDbSupply(
 }
 
 /**
- * Toggles availability of an ingredient or ready meal in Postgres.
+ * Toggles availability of one of the account's ingredients or ready meals.
  */
 export async function updateDbSupplyAvailability(
   id: string,
   available: boolean,
-  owner: string
+  account: Account
 ): Promise<{ success: boolean }> {
   const sql = getSql();
   if (!sql) return { success: true };
 
   try {
     await ensureSchema();
-    const targetOwner = owner.trim().toLowerCase();
 
-    // Check pantry ingredients
     await sql`
       UPDATE pantry_ingredients
       SET available = ${available}, updated_at = NOW()
-      WHERE id = ${id} AND LOWER(owner) = ${targetOwner};
+      WHERE id = ${id} AND user_id = ${account.userId};
     `;
 
-    // Check ready meals
     await sql`
       UPDATE ready_meals
       SET available = ${available}, updated_at = NOW()
-      WHERE id = ${id} AND LOWER(owner) = ${targetOwner};
+      WHERE id = ${id} AND user_id = ${account.userId};
     `;
 
     return { success: true };
@@ -221,7 +198,7 @@ export async function updateDbSupplyAvailability(
 }
 
 /**
- * Updates properties (name, role, mealTypes, available) of an ingredient or ready meal in Postgres.
+ * Updates name, role, meal types or availability of one of the account's items.
  */
 export async function updateDbSupply(
   id: string,
@@ -231,19 +208,17 @@ export async function updateDbSupply(
     mealTypes?: MealType[];
     available?: boolean;
   },
-  owner: string
+  account: Account
 ): Promise<{ success: boolean }> {
   const sql = getSql();
   if (!sql) return { success: true };
 
   try {
     await ensureSchema();
-    const targetOwner = owner.trim().toLowerCase();
 
-    // Check pantry ingredients first
     const ingCheck = await sql`
       SELECT id, name, category, meal_types, available FROM pantry_ingredients
-      WHERE id = ${id} AND LOWER(owner) = ${targetOwner}
+      WHERE id = ${id} AND user_id = ${account.userId}
       LIMIT 1;
     `;
 
@@ -259,18 +234,17 @@ export async function updateDbSupply(
         SET
           name = ${newName},
           category = ${newRole},
-          meal_types = ${newMealTypes},
+          meal_types = ${newMealTypes}::text[],
           available = ${newAvail},
           updated_at = NOW()
-        WHERE id = ${id} AND LOWER(owner) = ${targetOwner};
+        WHERE id = ${id} AND user_id = ${account.userId};
       `;
       return { success: true };
     }
 
-    // Check ready meals
     const mealCheck = await sql`
       SELECT id, name, meal_types, available FROM ready_meals
-      WHERE id = ${id} AND LOWER(owner) = ${targetOwner}
+      WHERE id = ${id} AND user_id = ${account.userId}
       LIMIT 1;
     `;
 
@@ -284,10 +258,10 @@ export async function updateDbSupply(
         UPDATE ready_meals
         SET
           name = ${newName},
-          meal_types = ${newMealTypes},
+          meal_types = ${newMealTypes}::text[],
           available = ${newAvail},
           updated_at = NOW()
-        WHERE id = ${id} AND LOWER(owner) = ${targetOwner};
+        WHERE id = ${id} AND user_id = ${account.userId};
       `;
       return { success: true };
     }
@@ -300,11 +274,11 @@ export async function updateDbSupply(
 }
 
 /**
- * Deletes a supply from Postgres.
+ * Deletes one of the account's items, by id or (when given) by name.
  */
 export async function deleteDbSupply(
   id: string,
-  owner: string,
+  account: Account,
   name?: string
 ): Promise<{ success: boolean }> {
   const sql = getSql();
@@ -312,15 +286,14 @@ export async function deleteDbSupply(
 
   try {
     await ensureSchema();
-    const targetOwner = owner.trim().toLowerCase();
     const cleanName = name?.trim().toLowerCase();
 
     if (cleanName) {
-      await sql`DELETE FROM pantry_ingredients WHERE (id = ${id} OR LOWER(id) = ${id.toLowerCase()} OR LOWER(name) = ${cleanName}) AND LOWER(owner) = ${targetOwner};`;
-      await sql`DELETE FROM ready_meals WHERE (id = ${id} OR LOWER(id) = ${id.toLowerCase()} OR LOWER(name) = ${cleanName}) AND LOWER(owner) = ${targetOwner};`;
+      await sql`DELETE FROM pantry_ingredients WHERE (id = ${id} OR LOWER(id) = ${id.toLowerCase()} OR LOWER(name) = ${cleanName}) AND user_id = ${account.userId};`;
+      await sql`DELETE FROM ready_meals WHERE (id = ${id} OR LOWER(id) = ${id.toLowerCase()} OR LOWER(name) = ${cleanName}) AND user_id = ${account.userId};`;
     } else {
-      await sql`DELETE FROM pantry_ingredients WHERE (id = ${id} OR LOWER(id) = ${id.toLowerCase()}) AND LOWER(owner) = ${targetOwner};`;
-      await sql`DELETE FROM ready_meals WHERE (id = ${id} OR LOWER(id) = ${id.toLowerCase()}) AND LOWER(owner) = ${targetOwner};`;
+      await sql`DELETE FROM pantry_ingredients WHERE (id = ${id} OR LOWER(id) = ${id.toLowerCase()}) AND user_id = ${account.userId};`;
+      await sql`DELETE FROM ready_meals WHERE (id = ${id} OR LOWER(id) = ${id.toLowerCase()}) AND user_id = ${account.userId};`;
     }
 
     return { success: true };
@@ -331,17 +304,18 @@ export async function deleteDbSupply(
 }
 
 /**
- * Handles leftovers decision using Postgres ready meals.
+ * Applies a leftovers decision to the account's ready meals.
  */
-export async function handleDbLeftoverDecision(decision: LeftoverDecision): Promise<{
+export async function handleDbLeftoverDecision(
+  decision: LeftoverDecision,
+  account: Account
+): Promise<{
   success: boolean;
   action: string;
   readyMealId?: string;
   newMealId?: string;
 }> {
   const result = resolveLeftoverAction(decision);
-  const owner = decision.owner?.trim();
-  if (!owner) return { success: false, action: result.action };
   const sql = getSql();
 
   if (result.action === "none" || result.action === "keep_ready") {
@@ -358,23 +332,23 @@ export async function handleDbLeftoverDecision(decision: LeftoverDecision): Prom
   }
 
   try {
-    await ensureSchema();
-
     if (result.action === "uncheck_ready" && result.readyMealId) {
-      await updateDbSupplyAvailability(result.readyMealId, false, owner);
-      return { success: true, action: "uncheck_ready", readyMealId: result.readyMealId };
+      const updated = await updateDbSupplyAvailability(result.readyMealId, false, account);
+      return { success: updated.success, action: "uncheck_ready", readyMealId: result.readyMealId };
     }
 
     if (result.action === "create_ready" && result.newReadyMeal) {
-      const addRes = await addDbSupply({
-        kind: "ready_meal",
-        name: result.newReadyMeal.name,
-        mealTypes: [result.newReadyMeal.mealType],
-        owner,
-        available: true,
-      });
+      const addRes = await addDbSupply(
+        {
+          kind: "ready_meal",
+          name: result.newReadyMeal.name,
+          mealTypes: [result.newReadyMeal.mealType],
+          available: true,
+        },
+        account
+      );
 
-      return { success: true, action: "create_ready", newMealId: addRes.id };
+      return { success: addRes.success, action: "create_ready", newMealId: addRes.id };
     }
 
     return { success: true, action: result.action };

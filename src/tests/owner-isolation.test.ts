@@ -7,10 +7,12 @@ import { NextRequest } from "next/server";
  * Account A is signed in. Every request below tries to reach account B's data by
  * putting B's name in the query string or the JSON body. The database layer is
  * mocked, so each test asserts the one thing that matters: the owner handed to
- * the database is always A, taken from the session.
+ * the database is always A's account (user id 1), taken from the session.
  */
 const A = "Account A";
 const B = "Account B";
+const ACCOUNT_A = { userId: 1, ownerName: A };
+const B_USER_ID = 2;
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -71,8 +73,8 @@ function request(path: string, method = "GET", body?: unknown): NextRequest {
   });
 }
 
-function signInAs(ownerName: string | null) {
-  mocks.auth.mockResolvedValue(ownerName ? { user: { ownerName, name: ownerName } } : null);
+function signInAs(ownerName: string | null, id: string | undefined = "1") {
+  mocks.auth.mockResolvedValue(ownerName ? { user: { id, ownerName, name: ownerName } } : null);
 }
 
 /** Every string that reached the mocked database layer, at any depth. */
@@ -109,7 +111,7 @@ beforeEach(() => {
 describe("Owner isolation: reads", () => {
   it("meal ratings ignore ?owner= (the leak found in the audit)", async () => {
     await logRoute.GET();
-    expect(mocks.mealLog.fetchDbOwnerMealRatings).toHaveBeenCalledWith(A);
+    expect(mocks.mealLog.fetchDbOwnerMealRatings).toHaveBeenCalledWith(ACCOUNT_A);
     // The handler takes no request at all, so no query parameter can reach it.
     expect(logRoute.GET.length).toBe(0);
   });
@@ -119,10 +121,10 @@ describe("Owner isolation: reads", () => {
     await profileRoute.GET();
     await progressRoute.GET();
     await recipesRoute.GET();
-    expect(mocks.supplies.fetchDbCatalogue).toHaveBeenCalledWith(A);
-    expect(mocks.profile.fetchDbMealProfile).toHaveBeenCalledWith(A);
-    expect(mocks.profile.fetchDbWeightLogs).toHaveBeenCalledWith(A);
-    expect(mocks.recipes.fetchDbSavedRecipes).toHaveBeenCalledWith(A);
+    expect(mocks.supplies.fetchDbCatalogue).toHaveBeenCalledWith(ACCOUNT_A);
+    expect(mocks.profile.fetchDbMealProfile).toHaveBeenCalledWith(ACCOUNT_A);
+    expect(mocks.profile.fetchDbWeightLogs).toHaveBeenCalledWith(ACCOUNT_A);
+    expect(mocks.recipes.fetchDbSavedRecipes).toHaveBeenCalledWith(ACCOUNT_A);
     expect(everythingPassedToDb()).not.toContain(B);
   });
 
@@ -137,7 +139,7 @@ describe("Owner isolation: reads", () => {
     const res = await companionRoute.GET(request(`/api/companion?owner=${encodeURIComponent(B)}&mealType=Dinner&tags=High%20Protein`));
     const payload = await res.json();
 
-    expect(mocks.profile.fetchDbMealProfile).toHaveBeenCalledWith(A);
+    expect(mocks.profile.fetchDbMealProfile).toHaveBeenCalledWith(ACCOUNT_A);
     expect(Object.keys(payload).sort()).toEqual(["mealType", "note"]);
 
     // What is handed to the model layer: meal type, tags, priorities, title. Nothing else.
@@ -155,39 +157,43 @@ describe("Owner isolation: writes with a forged owner", () => {
   it("adding a supply", async () => {
     await suppliesRoute.POST(request("/api/notion/supplies", "POST", { kind: "ingredient", name: "Rice", mealTypes: ["Lunch"], owner: B }));
     expect(mocks.supplies.addDbSupply.mock.calls[0][0].owner).toBe(A);
+    expect(mocks.supplies.addDbSupply.mock.calls[0][1]).toEqual(ACCOUNT_A);
   });
 
   it("editing, toggling and deleting a supply", async () => {
     await suppliesRoute.PATCH(request("/api/notion/supplies", "PATCH", { id: "ing-b-1", available: false, owner: B }));
     await suppliesRoute.PATCH(request("/api/notion/supplies", "PATCH", { id: "ing-b-1", name: "Renamed", owner: B }));
     await suppliesRoute.DELETE(request(`/api/notion/supplies?id=ing-b-1&owner=${encodeURIComponent(B)}`, "DELETE"));
-    expect(mocks.supplies.updateDbSupplyAvailability).toHaveBeenCalledWith("ing-b-1", false, A);
-    expect(mocks.supplies.updateDbSupply.mock.calls[0][2]).toBe(A);
-    expect(mocks.supplies.deleteDbSupply.mock.calls[0][1]).toBe(A);
+    expect(mocks.supplies.updateDbSupplyAvailability).toHaveBeenCalledWith("ing-b-1", false, ACCOUNT_A);
+    expect(mocks.supplies.updateDbSupply.mock.calls[0][2]).toEqual(ACCOUNT_A);
+    expect(mocks.supplies.deleteDbSupply.mock.calls[0][1]).toEqual(ACCOUNT_A);
   });
 
   it("logging and rating a meal", async () => {
     await logRoute.POST(request("/api/notion/log", "POST", { mealType: "Lunch", source: "Built", mainIngredient: "Rice", owner: B }));
     await logRoute.PATCH(request("/api/notion/log", "PATCH", { id: "42", rating: "Liked", owner: B }));
     expect(mocks.mealLog.logDbMeal.mock.calls[0][0].owner).toBe(A);
-    expect(mocks.mealLog.updateDbMealRating).toHaveBeenCalledWith("42", "Liked", A);
+    expect(mocks.mealLog.logDbMeal.mock.calls[0][1]).toEqual(ACCOUNT_A);
+    expect(mocks.mealLog.updateDbMealRating).toHaveBeenCalledWith("42", "Liked", ACCOUNT_A);
   });
 
   it("leftover decisions", async () => {
     await leftoversRoute.POST(request("/api/notion/leftovers", "POST", { hadLeftovers: true, source: "Built", mealType: "Dinner", mainIngredient: "Rice", owner: B }));
     expect(mocks.supplies.handleDbLeftoverDecision.mock.calls[0][0].owner).toBe(A);
+    expect(mocks.supplies.handleDbLeftoverDecision.mock.calls[0][1]).toEqual(ACCOUNT_A);
   });
 
   it("saving the meal profile", async () => {
     await profileRoute.POST(request("/api/notion/profile", "POST", { goal: "Eat healthier", height: 170, weight: 70, owner: B }));
-    expect(mocks.profile.saveDbMealProfile.mock.calls[0][0].owner).toBe(A);
+    expect(mocks.profile.saveDbMealProfile.mock.calls[0][0]).not.toHaveProperty("owner");
+    expect(mocks.profile.saveDbMealProfile.mock.calls[0][1]).toEqual(ACCOUNT_A);
   });
 
   it("adding and deleting progress log entries", async () => {
     await progressRoute.POST(request("/api/notion/progress-log", "POST", { weight: 70, date: "2026-11-01", owner: B }));
     await progressRoute.DELETE(request(`/api/notion/progress-log?id=7&owner=${encodeURIComponent(B)}`, "DELETE"));
-    expect(mocks.profile.addDbWeightLogEntry).toHaveBeenCalledWith(A, 70, "2026-11-01");
-    expect(mocks.profile.deleteDbWeightLogEntry).toHaveBeenCalledWith("7", A);
+    expect(mocks.profile.addDbWeightLogEntry).toHaveBeenCalledWith(ACCOUNT_A, 70, "2026-11-01");
+    expect(mocks.profile.deleteDbWeightLogEntry).toHaveBeenCalledWith("7", ACCOUNT_A);
   });
 
   it("creating, updating and deleting saved recipes", async () => {
@@ -195,9 +201,10 @@ describe("Owner isolation: writes with a forged owner", () => {
     await recipesRoute.PATCH(request("/api/notion/recipes", "PATCH", { id: "recipe-b-1", name: "Taken over", owner: B }));
     await recipesRoute.DELETE(request(`/api/notion/recipes?id=recipe-b-1&owner=${encodeURIComponent(B)}`, "DELETE"));
     expect(mocks.recipes.createDbSavedRecipe.mock.calls[0][0].owner).toBe(A);
-    expect(mocks.recipes.updateDbSavedRecipe.mock.calls[0][2]).toBe(A);
+    expect(mocks.recipes.createDbSavedRecipe.mock.calls[0][1]).toEqual(ACCOUNT_A);
+    expect(mocks.recipes.updateDbSavedRecipe.mock.calls[0][2]).toEqual(ACCOUNT_A);
     expect(mocks.recipes.updateDbSavedRecipe.mock.calls[0][1]).not.toHaveProperty("owner");
-    expect(mocks.recipes.deleteDbSavedRecipe).toHaveBeenCalledWith("recipe-b-1", A);
+    expect(mocks.recipes.deleteDbSavedRecipe).toHaveBeenCalledWith("recipe-b-1", ACCOUNT_A);
   });
 
   it("no forged owner name ever reaches the database layer", async () => {
@@ -206,6 +213,44 @@ describe("Owner isolation: writes with a forged owner", () => {
     await profileRoute.POST(request("/api/notion/profile", "POST", { goal: "Gain weight", owner: B }));
     await recipesRoute.POST(request("/api/notion/recipes", "POST", { name: "X", mainIngredientId: "ing-1", mealTypes: ["Lunch"], owner: B }));
     expect(everythingPassedToDb()).not.toContain(B);
+  });
+
+  it("a forged user id in the body or query string is ignored", async () => {
+    const forged = { userId: B_USER_ID, user_id: B_USER_ID, account: { userId: B_USER_ID, ownerName: B } };
+    await suppliesRoute.POST(request(`/api/notion/supplies?userId=${B_USER_ID}`, "POST", { kind: "ingredient", name: "Rice", mealTypes: ["Lunch"], ...forged }));
+    await logRoute.POST(request(`/api/notion/log?user_id=${B_USER_ID}`, "POST", { mealType: "Lunch", source: "Built", mainIngredient: "Rice", ...forged }));
+    await profileRoute.POST(request("/api/notion/profile", "POST", { goal: "Eat healthier", ...forged }));
+    await progressRoute.POST(request("/api/notion/progress-log", "POST", { weight: 70, date: "2026-11-01", ...forged }));
+    await recipesRoute.POST(request("/api/notion/recipes", "POST", { name: "X", mainIngredientId: "ing-1", mealTypes: ["Lunch"], ...forged }));
+
+    const accountsUsed = [
+      mocks.supplies.addDbSupply.mock.calls[0][1],
+      mocks.mealLog.logDbMeal.mock.calls[0][1],
+      mocks.profile.saveDbMealProfile.mock.calls[0][1],
+      mocks.profile.addDbWeightLogEntry.mock.calls[0][0],
+      mocks.recipes.createDbSavedRecipe.mock.calls[0][1],
+    ];
+    expect(accountsUsed).toEqual(accountsUsed.map(() => ACCOUNT_A));
+    expect(everythingPassedToDb()).not.toContain(`"userId":${B_USER_ID}`);
+    expect(everythingPassedToDb()).not.toContain("user_id");
+  });
+
+  it("two accounts with the same owner name are still different accounts", async () => {
+    signInAs(A, "7");
+    await catalogueRoute.GET();
+    signInAs(A, "8");
+    await catalogueRoute.GET();
+    expect(mocks.supplies.fetchDbCatalogue.mock.calls.map((call) => call[0].userId)).toEqual([7, 8]);
+  });
+});
+
+describe("Sessions without a usable account id", () => {
+  it.each([undefined, "", "abc", "0", "-3", "1; DROP TABLE users", "1.5"])("id %j is refused", async (id) => {
+    signInAs(A, id as string | undefined);
+    mocks.auth.mockResolvedValue({ user: { id, ownerName: A, name: A } });
+    const res = await catalogueRoute.GET();
+    expect(res.status).toBe(401);
+    expect(everythingPassedToDb()).toBe("[]");
   });
 });
 

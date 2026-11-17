@@ -119,14 +119,16 @@ async function main() {
     process.exit(1);
   }
 
-  // All kitchen data is keyed on the owner name, so two accounts must never share one.
+  // Data is keyed on the account id, so a shared owner name is not a privacy risk any more.
+  // It is still refused: the name is what people see on screen, and until the user-id
+  // migration has run on this database, rows are matched to accounts by this name.
   const sameOwner = await sql`
     SELECT username FROM users WHERE LOWER(TRIM(owner_name)) = LOWER(${ownerName}) LIMIT 1;
   `;
   if (sameOwner.length > 0) {
     console.error(
       `Error: owner name '${ownerName}' is already used by account '${sameOwner[0].username}'. ` +
-        "A second account with the same owner name would see that person's kitchen, profile and progress log."
+        "Pick a different owner name so the two accounts cannot be confused."
     );
     process.exit(1);
   }

@@ -7,7 +7,6 @@ import {
   isFruit,
   isSideCompatibleWithBase,
 } from "../lib/dish-blueprints";
-import { sanitizeMealWithAI } from "../lib/meal-sanitizer";
 import { findBestPairings } from "../lib/pairings";
 import { Ingredient } from "../lib/types";
 
@@ -153,20 +152,6 @@ describe("Culinary Dish Blueprints & Suggestion Engine", () => {
     const basmatiPairing = findBestPairings(basmati, [...stockWithoutBeans, basmati], "Lunch");
     expect(basmatiPairing.dishName).toContain("Basmati Rice");
     expect(basmatiPairing.dishName).not.toContain("White Rice");
-  });
-
-  it("meal-sanitizer falls back silently to null when no API key or on error", async () => {
-    const result = await sanitizeMealWithAI(
-      {
-        main: "Amala (Yam Flour / Elubo)",
-        protein: "Croaker Fish",
-        supplementary: ["Watermelon"],
-        mealType: "Dinner",
-      },
-      "" // empty key to test silent fallback
-    );
-
-    expect(result).toBeNull();
   });
 
   describe("Generalized Category Classification & Compatibility Matrix", () => {

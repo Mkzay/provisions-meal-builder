@@ -4,7 +4,6 @@
  */
 const MAX_NOTE_WORDS = 40;
 const MAX_NOTE_CHARS = 320;
-const MAX_TITLE_CHARS = 90;
 
 const BANNED_PATTERNS: RegExp[] = [
   /\d/,
@@ -36,15 +35,6 @@ export function checkAiNote(raw: unknown): string | null {
   if (note.split(" ").length > MAX_NOTE_WORDS) return null;
   if (hasBannedContent(note)) return null;
   return note;
-}
-
-/** Returns the cleaned dish title, or null when it must not be shown. */
-export function checkAiDishTitle(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const title = tidy(raw);
-  if (!title || title.length > MAX_TITLE_CHARS) return null;
-  if (hasBannedContent(title)) return null;
-  return title;
 }
 
 /** Makes user-typed text safe to place inside a prompt as quoted data. */

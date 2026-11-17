@@ -244,3 +244,29 @@ Against a local production build with the database and AI variables blanked: sec
 2. Everyone will be signed out once if the secret changes. Tell the users first.
 3. Confirm `OPENROUTER_MODEL` is set. Without it the app now shows built-in notes instead of calling a default model.
 4. Run the manual QA script (Section 10.4 of `PROJECT.md`) on a preview deployment with a Neon branch.
+
+## 13. Second pass (2026-11-17, uncommitted on `security-hardening`)
+
+Decisions from Mkzay that this pass acts on: remove the AI dish title; move data to user ids; add ESLint; do the Next major upgrade now. Also recorded: calories per 100g may now be introduced (this reverses the earlier "decided against" entry), and suggestions should lean on the person's nutrient preferences. Neither of those two is built yet.
+
+Checks: `npm run typecheck` 0 errors, `npm run lint` 0 errors (71 warnings), `npm run test` 246 passing in 19 files, `npm run build` passing, `npm audit` 0 advisories.
+
+| Item | What changed |
+|---|---|
+| AI dish title | `/api/curate`, `meal-sanitizer.ts` and `curate-validation.ts` are deleted. The only model call left is the note. The meal screen's title and sides come from rules and blueprints alone; a test fails if any other file calls the provider |
+| Data identity (F6) | Every data table gets a `user_id` column and every query filters on it. The owner name is kept as a display label. `meal_profiles` is keyed on `user_id` (its primary key on the owner name is dropped). `user_pantry_settings` is no longer written; it was never read |
+| Migration | Runs automatically, once, on the first request after deploy (`src/lib/db-schema.ts`), recorded in a new `schema_migrations` table. A row is linked to an account only when exactly one account has that owner name. Rows with no matching account, or more than one, are left unlinked: they stay in the database but no account can see them. Nothing is deleted. `npm run db:check-user-ids` prints a read-only report of what will be, or was, linked |
+| Schema setup cost | Was up to four runs of fourteen statements per cold start; now one batched round trip plus one lookup |
+| Next | 15.5.29 to 16.4.6. `middleware.ts` renamed to `proxy.ts` as the bundled upgrade guide requires. Next rewrote `tsconfig.json` (`jsx: react-jsx`) |
+| Lint | ESLint 9 with `eslint-config-next` (core web vitals and TypeScript). All `any` types removed. One real bug fixed (a ref written during render in `useNotificationRunner`). The fourteen "set state in an effect" findings are set to warn in the config for the UI pass; the other warnings are unused imports and variables |
+| Test runner | `vitest` 3 to 5, which clears the last two advisories |
+
+**How the migration was checked.** There is no test database, so the real SQL was run against PGlite (Postgres compiled to WebAssembly), installed temporarily and not added to the project. Starting from a copy of the old schema with two normal accounts, two accounts sharing an owner name, rows with no account, and one person's profile saved twice with different casing, six checks passed: rows link to the right account; ambiguous and orphan rows stay unlinked; running it again changes nothing and a later account cannot inherit orphan rows; each account reads only its own data; one account cannot change another's rows even with the exact id; every write path works; and an empty database is created correctly. PGlite is not Neon: the Neon driver's parameter handling was not exercised, so the first run on a Neon branch still matters.
+
+**Live check of the Next 16 build** (database blanked): pages load, six security headers present, every data route 401 when signed out or with a junk cookie, `/app` redirects to `/login`, bad sign-in rejected. Signed-in flows are still unverified.
+
+### Deploy order for this branch
+
+1. Run `npm run db:check-user-ids` against a Neon branch copied from production. If it lists rows that will stay unlinked, decide who they belong to first.
+2. Note the time (Neon can restore to it), then deploy to a preview pointed at that branch and sign in as each account.
+3. Only then deploy to production. The migration runs on the first request.

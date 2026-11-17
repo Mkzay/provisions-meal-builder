@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalShell } from "@/components/ModalShell";
 import {
   BookmarkSimple,
   Check,
@@ -17,7 +18,6 @@ import {
   SavedRecipe,
   UpdateSavedRecipeInput,
 } from "@/lib/types";
-import { AnimatePresence, motion } from "framer-motion";
 import React, { useMemo, useState } from "react";
 import { SavedRecipeForm } from "./SavedRecipeForm";
 
@@ -125,15 +125,12 @@ export const SavedRecipesModal: React.FC<SavedRecipesModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-stone-900/60 backdrop-blur-sm">
-        <motion.div
-          initial={{ y: 40, opacity: 0, scale: 0.98 }}
-          animate={{ y: 0, opacity: 1, scale: 1 }}
-          exit={{ y: 40, opacity: 0, scale: 0.98 }}
-          transition={{ type: "spring", damping: 25, stiffness: 300 }}
-          className="relative w-full max-w-2xl bg-white dark:bg-[#141210] border-t-2 sm:border-2 border-stone-900 dark:border-stone-700 rounded-t-3xl sm:rounded-3xl shadow-brutal dark:shadow-brutal-dark p-5 sm:p-7 max-h-[85vh] sm:max-h-[90vh] flex flex-col"
-        >
+    <ModalShell
+      onClose={onClose}
+      label="Saved recipes"
+      handleClassName="-mt-3 mb-1"
+      panelClassName="relative w-full max-w-2xl bg-white dark:bg-[#141210] border-t-2 sm:border-2 border-stone-900 dark:border-stone-700 rounded-t-3xl sm:rounded-3xl shadow-brutal dark:shadow-brutal-dark p-5 sm:p-7 max-h-[85vh] sm:max-h-[90vh] flex flex-col"
+    >
           {/* Mobile Bottom Drawer Drag Handle */}
           <div className="w-12 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-full mx-auto mb-3 sm:hidden shrink-0" />
 
@@ -357,8 +354,6 @@ export const SavedRecipesModal: React.FC<SavedRecipesModalProps> = ({
               />
             )}
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        </ModalShell>
   );
 };

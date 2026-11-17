@@ -22,7 +22,7 @@ interface AppModalsProps {
   isAddSupplyOpen: boolean;
   onCloseAddSupply: () => void;
   onAddSupply: (input: AddSupplyInput) => Promise<{ success: boolean; id?: string } | void>;
-  onAddBulkSupplies: (inputs: AddSupplyInput[]) => Promise<any>;
+  onAddBulkSupplies: (inputs: AddSupplyInput[]) => Promise<Array<{ success: boolean; id?: string }>>;
   isFoodIdeasOpen: boolean;
   onCloseFoodIdeas: () => void;
   onOpenFoodIdeas: () => void;
@@ -89,7 +89,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
         isOpen={isAddSupplyOpen}
         onClose={onCloseAddSupply}
         onAddSupply={async (input) => { await onAddSupply(input); }}
-        onAddBulkSupplies={onAddBulkSupplies}
+        onAddBulkSupplies={async (inputs) => { await onAddBulkSupplies(inputs); }}
         onOpenFoodIdeas={onOpenFoodIdeas}
         owner={owner}
       />

@@ -1,31 +1,28 @@
 import { getSql } from "./db";
-import { initDatabaseSchema } from "./db-schema";
+import { ensureSchema } from "./db-schema";
+import { Account } from "./owner-authorization";
 import { MealProfile, NutrientTag, UserGoal, WeightLogEntry } from "./types";
 
-let schemaInitialized = false;
+// Errors in this module are logged without their payload: it handles goal, height and weight.
 
-async function ensureSchema() {
-  if (!schemaInitialized) {
-    await initDatabaseSchema();
-    schemaInitialized = true;
-  }
+function toIsoDay(value: unknown): string {
+  return typeof value === "string" ? value.split("T")[0] : new Date(value as Date).toISOString().split("T")[0];
 }
 
 /**
- * Fetches the user's meal profile from Neon Postgres.
+ * Fetches the account's meal profile.
  */
-export async function fetchDbMealProfile(owner: string): Promise<MealProfile | null> {
+export async function fetchDbMealProfile(account: Account): Promise<MealProfile | null> {
   const sql = getSql();
   if (!sql) return null;
 
   try {
     await ensureSchema();
-    const targetOwner = owner.trim().toLowerCase();
 
     const rows = await sql`
       SELECT owner, goal, height, weight, nutrient_priorities, meals_per_day, updated_at
       FROM meal_profiles
-      WHERE LOWER(owner) = ${targetOwner}
+      WHERE user_id = ${account.userId}
       LIMIT 1;
     `;
 
@@ -33,7 +30,7 @@ export async function fetchDbMealProfile(owner: string): Promise<MealProfile | n
 
     const row = rows[0];
     return {
-      owner: row.owner,
+      owner: account.ownerName,
       goal: row.goal as UserGoal,
       height: row.height ? Number(row.height) : undefined,
       weight: row.weight ? Number(row.weight) : undefined,
@@ -48,28 +45,28 @@ export async function fetchDbMealProfile(owner: string): Promise<MealProfile | n
 }
 
 /**
- * Saves or updates the user's meal profile in Neon Postgres.
+ * Saves or updates the account's meal profile.
  */
-export async function saveDbMealProfile(profile: {
-  owner: string;
-  goal: UserGoal;
-  height?: number;
-  weight?: number;
-  nutrientPriorities?: NutrientTag[];
-  mealsPerDay?: number;
-}): Promise<{ success: boolean; profile: MealProfile }> {
+export async function saveDbMealProfile(
+  profile: {
+    goal: UserGoal;
+    height?: number;
+    weight?: number;
+    nutrientPriorities?: NutrientTag[];
+    mealsPerDay?: number;
+  },
+  account: Account
+): Promise<{ success: boolean; profile: MealProfile }> {
   const sql = getSql();
-  const owner = profile.owner.trim();
-  const now = new Date().toISOString();
 
   const optimisticProfile: MealProfile = {
-    owner,
+    owner: account.ownerName,
     goal: profile.goal,
     height: profile.height,
     weight: profile.weight,
     nutrientPriorities: profile.nutrientPriorities || [],
     mealsPerDay: profile.mealsPerDay || 4,
-    updatedAt: now,
+    updatedAt: new Date().toISOString(),
   };
 
   if (!sql) {
@@ -81,6 +78,7 @@ export async function saveDbMealProfile(profile: {
 
     await sql`
       INSERT INTO meal_profiles (
+        user_id,
         owner,
         goal,
         height,
@@ -90,16 +88,18 @@ export async function saveDbMealProfile(profile: {
         updated_at
       )
       VALUES (
-        ${owner},
+        ${account.userId},
+        ${account.ownerName},
         ${profile.goal},
         ${profile.height ?? null},
         ${profile.weight ?? null},
-        ${profile.nutrientPriorities || []},
+        ${profile.nutrientPriorities || []}::text[],
         ${profile.mealsPerDay ?? 4},
         NOW()
       )
-      ON CONFLICT (owner) DO UPDATE
-      SET goal = EXCLUDED.goal,
+      ON CONFLICT (user_id) DO UPDATE
+      SET owner = EXCLUDED.owner,
+          goal = EXCLUDED.goal,
           height = EXCLUDED.height,
           weight = EXCLUDED.weight,
           nutrient_priorities = EXCLUDED.nutrient_priorities,
@@ -115,28 +115,27 @@ export async function saveDbMealProfile(profile: {
 }
 
 /**
- * Fetches historical weight log entries for an owner from Neon Postgres.
+ * Fetches the account's progress log, newest first.
  */
-export async function fetchDbWeightLogs(owner: string): Promise<WeightLogEntry[]> {
+export async function fetchDbWeightLogs(account: Account): Promise<WeightLogEntry[]> {
   const sql = getSql();
   if (!sql) return [];
 
   try {
     await ensureSchema();
-    const targetOwner = owner.trim().toLowerCase();
 
     const rows = await sql`
-      SELECT id, owner, weight, date, unit, created_at
+      SELECT id, weight, date, unit, created_at
       FROM weight_logs
-      WHERE LOWER(owner) = ${targetOwner}
+      WHERE user_id = ${account.userId}
       ORDER BY date DESC, id DESC;
     `;
 
-    return rows.map((r: any) => ({
+    return rows.map((r) => ({
       id: String(r.id),
-      owner: r.owner,
+      owner: account.ownerName,
       weight: Number(r.weight),
-      date: typeof r.date === "string" ? r.date.split("T")[0] : new Date(r.date).toISOString().split("T")[0],
+      date: toIsoDay(r.date),
       unit: r.unit || "kg",
       createdAt: r.created_at ? new Date(r.created_at).toISOString() : undefined,
     }));
@@ -147,27 +146,20 @@ export async function fetchDbWeightLogs(owner: string): Promise<WeightLogEntry[]
 }
 
 /**
- * Adds a new weight log entry to Neon Postgres.
+ * Adds an entry to the account's progress log.
  */
 export async function addDbWeightLogEntry(
-  owner: string,
+  account: Account,
   weight: number,
   date?: string
 ): Promise<{ success: boolean; entry?: WeightLogEntry }> {
   const sql = getSql();
   const entryDate = date || new Date().toISOString().split("T")[0];
-  const targetOwner = owner.trim();
 
   if (!sql) {
     return {
       success: true,
-      entry: {
-        id: `local-${Date.now()}`,
-        owner: targetOwner,
-        weight,
-        date: entryDate,
-        unit: "kg",
-      },
+      entry: { id: `local-${Date.now()}`, owner: account.ownerName, weight, date: entryDate, unit: "kg" },
     };
   }
 
@@ -175,9 +167,9 @@ export async function addDbWeightLogEntry(
     await ensureSchema();
 
     const rows = await sql`
-      INSERT INTO weight_logs (owner, weight, date, unit, created_at)
-      VALUES (${targetOwner}, ${weight}, ${entryDate}, 'kg', NOW())
-      RETURNING id, owner, weight, date, unit, created_at;
+      INSERT INTO weight_logs (user_id, owner, weight, date, unit, created_at)
+      VALUES (${account.userId}, ${account.ownerName}, ${weight}, ${entryDate}, 'kg', NOW())
+      RETURNING id, weight, date, unit, created_at;
     `;
 
     const r = rows[0];
@@ -185,9 +177,9 @@ export async function addDbWeightLogEntry(
       success: true,
       entry: {
         id: String(r.id),
-        owner: r.owner,
+        owner: account.ownerName,
         weight: Number(r.weight),
-        date: typeof r.date === "string" ? r.date.split("T")[0] : new Date(r.date).toISOString().split("T")[0],
+        date: toIsoDay(r.date),
         unit: r.unit || "kg",
         createdAt: r.created_at ? new Date(r.created_at).toISOString() : undefined,
       },
@@ -199,22 +191,21 @@ export async function addDbWeightLogEntry(
 }
 
 /**
- * Deletes a weight log entry from Neon Postgres.
+ * Deletes one entry from the account's progress log.
  */
 export async function deleteDbWeightLogEntry(
   id: string,
-  owner: string
+  account: Account
 ): Promise<{ success: boolean }> {
   const sql = getSql();
   if (!sql) return { success: true };
 
   try {
     await ensureSchema();
-    const targetOwner = owner.trim().toLowerCase();
 
     await sql`
       DELETE FROM weight_logs
-      WHERE id = ${Number(id) || 0} AND LOWER(owner) = ${targetOwner};
+      WHERE id = ${Number(id) || 0} AND user_id = ${account.userId};
     `;
 
     return { success: true };

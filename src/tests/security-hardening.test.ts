@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkAiDishTitle, checkAiNote, quoteForPrompt } from "../lib/ai-output-check";
+import { checkAiNote, quoteForPrompt } from "../lib/ai-output-check";
 import { parseMealLog, parseProfile, parseRecipeCreate, parseSupplyCreate, parseWeightEntry } from "../lib/api-validation";
 import { createFixedWindowLimiter } from "../lib/rate-limit";
 
@@ -33,11 +33,9 @@ describe("AI output check", () => {
     expect(checkAiNote(text)).toBeNull();
   });
 
-  it("rejects non-strings and over-long titles", () => {
+  it("rejects non-strings", () => {
     expect(checkAiNote(undefined)).toBeNull();
     expect(checkAiNote({ note: "x" })).toBeNull();
-    expect(checkAiDishTitle("Rice ".repeat(40))).toBeNull();
-    expect(checkAiDishTitle("Jollof Rice with Fried Plantain")).toBe("Jollof Rice with Fried Plantain");
   });
 
   it("quotes user text for a prompt without letting it break out", () => {
@@ -107,6 +105,17 @@ describe("Source guards", () => {
     }
   });
 
+  it("no query filters on the owner name; data is keyed on user_id", () => {
+    for (const file of ["src/lib/db-supplies.ts", "src/lib/db-meal-log.ts", "src/lib/db-profile.ts", "src/lib/db-recipes.ts"]) {
+      const source = read(file);
+      expect(source, file).not.toMatch(/LOWER\(owner\)|WHERE\s+owner\s*=|AND\s+owner\s*=/i);
+      const filters = source.match(/\b(WHERE|AND)\s+user_id = \$\{account\.userId\}/g) || [];
+      const statements = source.match(/\b(FROM|UPDATE|DELETE FROM)\s+(pantry_ingredients|ready_meals|meal_profiles|weight_logs|saved_recipes|meal_logs)\b/g) || [];
+      expect(statements.length, file).toBeGreaterThan(0);
+      expect(filters.length, file).toBeGreaterThanOrEqual(statements.length);
+    }
+  });
+
   it("nothing imports Notion any more", () => {
     for (const file of files) {
       expect(read(file), file).not.toMatch(/@notionhq|from ["'][^"']*\/notion(-[a-z]+)?["']|NOTION_/);
@@ -115,29 +124,28 @@ describe("Source guards", () => {
   });
 
   it("no AI model id is hard-coded", () => {
-    for (const file of ["src/lib/openrouter.ts", "src/lib/meal-sanitizer.ts"]) {
-      expect(read(file), file).not.toMatch(/gemini|gpt-|claude-|:free/i);
-      expect(read(file), file).toContain("process.env.OPENROUTER_MODEL");
-    }
+    const source = read("src/lib/openrouter.ts");
+    expect(source).not.toMatch(/gemini|gpt-|claude-|:free/i);
+    expect(source).toContain("process.env.OPENROUTER_MODEL");
   });
 
   it("the AI modules never mention profile or progress fields", () => {
-    for (const file of ["src/lib/openrouter.ts", "src/lib/meal-sanitizer.ts", "src/app/api/curate/route.ts"]) {
-      expect(read(file), file).not.toMatch(/\b(goal|height|weightLog|fetchDbWeightLogs|ownerName)\b/);
-    }
+    expect(read("src/lib/openrouter.ts")).not.toMatch(/\b(goal|height|weightLog|fetchDbWeightLogs|ownerName)\b/);
   });
 
-  it("the model's reply cannot change which sides are in the meal", () => {
-    expect(read("src/components/PairingCustomizer.tsx")).not.toContain("validSides");
-    expect(read("src/lib/meal-sanitizer.ts")).not.toContain("validSides");
-    expect(read("src/app/api/curate/route.ts")).not.toContain("validSides");
+  it("the only code that calls a language model is the note module", () => {
+    const callers = files.filter((file) => /openrouter\.ai|chat\/completions/.test(read(file)));
+    expect(callers).toEqual(["src/lib/openrouter.ts"]);
+    expect(fs.existsSync(path.resolve(process.cwd(), "src/app/api/curate"))).toBe(false);
+    // The meal screen builds its title and sides from rules and blueprints alone.
+    expect(read("src/components/PairingCustomizer.tsx")).not.toMatch(/fetch\(|validSides/);
   });
 
-  it("every API route file checks the session owner", () => {
+  it("every API route file resolves the account from the session", () => {
     const routes = files.filter((file) => file.endsWith("/route.ts") && !file.includes("/api/auth/") && !file.includes("/api/health/"));
-    expect(routes.length).toBeGreaterThanOrEqual(9);
+    expect(routes.length).toBeGreaterThanOrEqual(8);
     for (const file of routes) {
-      expect(read(file), file).toContain("getSessionOwner(await auth())");
+      expect(read(file), file).toContain("getSessionAccount(await auth())");
     }
   });
 });

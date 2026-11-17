@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { parseId, parseName, parseSupplyCreate, parseSupplyUpdate, readJson } from "@/lib/api-validation";
-import { getSessionOwner } from "@/lib/owner-authorization";
+import { getSessionAccount } from "@/lib/owner-authorization";
 import {
   addDbSupply,
   deleteDbSupply,
@@ -13,13 +13,13 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
-    const owner = getSessionOwner(await auth());
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const parsed = parseSupplyCreate(await readJson(request), owner);
+    const parsed = parseSupplyCreate(await readJson(request), account.ownerName);
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-    const result = await addDbSupply(parsed.value);
+    const result = await addDbSupply(parsed.value, account);
     return NextResponse.json(result);
   } catch (error) {
     console.error("Error in POST /api/notion/supplies:", error);
@@ -32,19 +32,19 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const owner = getSessionOwner(await auth());
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const parsed = parseSupplyUpdate(await readJson(request));
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
     const { id, available, name, role, mealTypes } = parsed.value;
 
     if (typeof available === "boolean" && !name && !role && !mealTypes) {
-      const result = await updateDbSupplyAvailability(id, available, owner);
+      const result = await updateDbSupplyAvailability(id, available, account);
       return NextResponse.json(result);
     }
 
-    const result = await updateDbSupply(id, { name, role, mealTypes, available }, owner);
+    const result = await updateDbSupply(id, { name, role, mealTypes, available }, account);
     return NextResponse.json(result);
   } catch (error) {
     console.error("Error in PATCH /api/notion/supplies:", error);
@@ -57,8 +57,8 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const owner = getSessionOwner(await auth());
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { searchParams } = new URL(request.url);
     let id = parseId(searchParams.get("id"));
@@ -80,7 +80,7 @@ export async function DELETE(request: Request) {
       );
     }
 
-    const result = await deleteDbSupply(id || "", owner, name);
+    const result = await deleteDbSupply(id || "", account, name);
     return NextResponse.json(result);
   } catch (error) {
     console.error("Error in DELETE /api/notion/supplies:", error);

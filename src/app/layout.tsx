@@ -1,6 +1,7 @@
 import { SessionWrapper } from "@/components/SessionWrapper";
 import { ThemeProvider } from "@/lib/theme-context";
 import { UpdateNotification } from "@/components/UpdateNotification";
+import { Toaster } from "@/components/Toaster";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
@@ -95,6 +96,7 @@ export default function RootLayout({
           <ThemeProvider>
             {children}
             <UpdateNotification />
+            <Toaster />
           </ThemeProvider>
         </SessionWrapper>
         <script

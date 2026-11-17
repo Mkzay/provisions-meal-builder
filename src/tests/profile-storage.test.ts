@@ -46,7 +46,7 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
         ok: true,
         json: async () => ({ profile: mockProfile }),
-      } as any);
+      } as Response);
 
       const profile = await fetchClientProfile("Esther");
       expect(globalThis.fetch).toHaveBeenCalledWith(
@@ -66,7 +66,7 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
         ok: true,
         json: async () => ({ success: true, profile: mockSaved }),
-      } as any);
+      } as Response);
 
       const result = await saveClientProfile(mockSaved);
       expect(globalThis.fetch).toHaveBeenCalledWith(
@@ -88,7 +88,7 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
         ok: true,
         json: async () => ({ logs: mockLogs }),
-      } as any);
+      } as Response);
 
       const logs = await fetchClientWeightLogs("Esther");
       expect(globalThis.fetch).toHaveBeenCalledWith("/api/notion/progress-log");
@@ -107,7 +107,7 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
         ok: true,
         json: async () => ({ success: true, entry: mockEntry }),
-      } as any);
+      } as Response);
 
       const result = await addClientWeightLog({
         owner: "Esther",
@@ -129,7 +129,7 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
         ok: true,
         json: async () => ({ success: true }),
-      } as any);
+      } as Response);
 
       const result = await deleteClientWeightLog("wt-to-delete");
       expect(globalThis.fetch).toHaveBeenCalledWith(

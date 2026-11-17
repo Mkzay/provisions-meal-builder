@@ -1,27 +1,30 @@
 import { randomUUID } from "node:crypto";
 import { getSql } from "./db";
-import { initDatabaseSchema } from "./db-schema";
+import { ensureSchema } from "./db-schema";
+import { Account } from "./owner-authorization";
 import { CreateSavedRecipeInput, MealType, SavedRecipe, UpdateSavedRecipeInput } from "./types";
 
-let schemaInitialized = false;
+type Sql = NonNullable<ReturnType<typeof getSql>>;
 
-async function ensureSchema() {
-  if (!schemaInitialized) {
-    await initDatabaseSchema();
-    schemaInitialized = true;
-  }
+/** Looks up ingredient names by id, within the account's own pantry only. */
+async function lookupOwnIngredientNames(sql: Sql, ids: string[], account: Account): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await sql`
+    SELECT id, name FROM pantry_ingredients
+    WHERE id = ANY(${ids}::text[]) AND user_id = ${account.userId};
+  `;
+  return new Map(rows.map((r) => [r.id as string, r.name as string]));
 }
 
 /**
- * Fetches all saved recipes for an owner from Neon Postgres.
+ * Fetches the account's saved recipes, newest first.
  */
-export async function fetchDbSavedRecipes(owner: string): Promise<SavedRecipe[]> {
+export async function fetchDbSavedRecipes(account: Account): Promise<SavedRecipe[]> {
   const sql = getSql();
   if (!sql) return [];
 
   try {
     await ensureSchema();
-    const targetOwner = owner.trim().toLowerCase();
 
     const rows = await sql`
       SELECT
@@ -38,11 +41,11 @@ export async function fetchDbSavedRecipes(owner: string): Promise<SavedRecipe[]>
         source_url,
         created_at
       FROM saved_recipes
-      WHERE LOWER(owner) = ${targetOwner}
+      WHERE user_id = ${account.userId}
       ORDER BY created_at DESC;
     `;
 
-    return rows.map((r: any) => ({
+    return rows.map((r) => ({
       id: r.id,
       name: r.name,
       mealTypes: (r.meal_types || []) as MealType[],
@@ -67,14 +70,14 @@ export async function fetchDbSavedRecipes(owner: string): Promise<SavedRecipe[]>
 }
 
 /**
- * Creates a new saved recipe in Neon Postgres.
+ * Creates a saved recipe for the account.
  */
 export async function createDbSavedRecipe(
-  input: CreateSavedRecipeInput
+  input: CreateSavedRecipeInput,
+  account: Account
 ): Promise<{ success: boolean; recipe?: SavedRecipe }> {
   const sql = getSql();
-  const owner = input.owner.trim();
-  const ownerKey = owner.toLowerCase();
+  const owner = account.ownerName;
   const id = `recipe-${randomUUID()}`;
   const now = new Date().toISOString();
 
@@ -104,41 +107,30 @@ export async function createDbSavedRecipe(
   try {
     await ensureSchema();
 
-    // Look up ingredient names from pantry_ingredients for cached display
+    // Ingredient names are cached on the recipe for display.
     let mainName: string | null = input.mainIngredientName || null;
     let proteinNames: string[] = input.proteinNames || [];
     let suppNames: string[] = input.supplementaryNames || [];
 
     if (!mainName && input.mainIngredientId) {
-      const rows = await sql`
-        SELECT name FROM pantry_ingredients
-        WHERE id = ${input.mainIngredientId} AND LOWER(owner) = ${ownerKey}
-        LIMIT 1;
-      `;
-      if (rows.length > 0) mainName = rows[0].name;
+      const names = await lookupOwnIngredientNames(sql, [input.mainIngredientId], account);
+      mainName = names.get(input.mainIngredientId) || null;
     }
 
     if (proteinIds.length > 0 && proteinNames.length !== proteinIds.length) {
-      const rows = await sql`
-        SELECT id, name FROM pantry_ingredients
-        WHERE id = ANY(${proteinIds}) AND LOWER(owner) = ${ownerKey};
-      `;
-      const idToName = new Map(rows.map((r: any) => [r.id, r.name]));
-      proteinNames = proteinIds.map((id) => idToName.get(id) || "");
+      const names = await lookupOwnIngredientNames(sql, proteinIds, account);
+      proteinNames = proteinIds.map((pid) => names.get(pid) || "");
     }
 
     if (supplementaryIds.length > 0 && suppNames.length !== supplementaryIds.length) {
-      const rows = await sql`
-        SELECT id, name FROM pantry_ingredients
-        WHERE id = ANY(${supplementaryIds}) AND LOWER(owner) = ${ownerKey};
-      `;
-      const idToName = new Map(rows.map((r: any) => [r.id, r.name]));
-      suppNames = supplementaryIds.map((id) => idToName.get(id) || "");
+      const names = await lookupOwnIngredientNames(sql, supplementaryIds, account);
+      suppNames = supplementaryIds.map((sid) => names.get(sid) || "");
     }
 
     await sql`
       INSERT INTO saved_recipes (
         id,
+        user_id,
         owner,
         name,
         meal_types,
@@ -153,15 +145,16 @@ export async function createDbSavedRecipe(
       )
       VALUES (
         ${id},
+        ${account.userId},
         ${owner},
         ${input.name.trim()},
-        ${input.mealTypes || []},
+        ${input.mealTypes || []}::text[],
         ${input.mainIngredientId || null},
         ${mainName},
-        ${proteinIds},
-        ${proteinNames},
-        ${supplementaryIds},
-        ${suppNames},
+        ${proteinIds}::text[],
+        ${proteinNames}::text[],
+        ${supplementaryIds}::text[],
+        ${suppNames}::text[],
         ${input.sourceUrl || null},
         NOW()
       );
@@ -194,15 +187,14 @@ export async function createDbSavedRecipe(
 }
 
 /**
- * Updates an existing saved recipe in Neon Postgres.
+ * Updates one of the account's saved recipes.
  */
 export async function updateDbSavedRecipe(
   id: string,
   input: UpdateSavedRecipeInput,
-  owner: string
+  account: Account
 ): Promise<{ success: boolean; recipe?: SavedRecipe }> {
   const sql = getSql();
-  const targetOwner = owner.trim().toLowerCase();
 
   if (!sql) {
     return { success: true };
@@ -213,39 +205,37 @@ export async function updateDbSavedRecipe(
 
     const currentRows = await sql`
       SELECT * FROM saved_recipes
-      WHERE id = ${id} AND LOWER(owner) = ${targetOwner}
+      WHERE id = ${id} AND user_id = ${account.userId}
       LIMIT 1;
     `;
     if (currentRows.length === 0) return { success: false };
     const current = currentRows[0];
 
-    const newName = input.name !== undefined ? input.name.trim() : current.name;
-    const newMealTypes = input.mealTypes !== undefined ? input.mealTypes : current.meal_types;
-    const newMainId = input.mainIngredientId !== undefined ? input.mainIngredientId : current.main_ingredient_id;
-    const newProteinIds = input.proteinIds !== undefined ? input.proteinIds : (input.proteinId ? [input.proteinId] : current.protein_ids || []);
-    const newSuppIds = input.supplementaryIds !== undefined ? input.supplementaryIds : (input.supplementaryId ? [input.supplementaryId] : current.supplementary_ids || []);
-    const newSourceUrl = input.sourceUrl !== undefined ? input.sourceUrl : current.source_url;
+    const newName: string = input.name !== undefined ? input.name.trim() : current.name;
+    const newMealTypes: MealType[] = input.mealTypes !== undefined ? input.mealTypes : current.meal_types;
+    const newMainId: string | null = input.mainIngredientId !== undefined ? input.mainIngredientId : current.main_ingredient_id;
+    const newProteinIds: string[] = input.proteinIds !== undefined ? input.proteinIds : (input.proteinId ? [input.proteinId] : current.protein_ids || []);
+    const newSuppIds: string[] = input.supplementaryIds !== undefined ? input.supplementaryIds : (input.supplementaryId ? [input.supplementaryId] : current.supplementary_ids || []);
+    const newSourceUrl: string | null = input.sourceUrl !== undefined ? input.sourceUrl : current.source_url;
 
-    let mainName = input.mainIngredientName || current.main_ingredient_name;
+    let mainName: string | null = input.mainIngredientName || current.main_ingredient_name;
     if (!mainName && newMainId) {
-      const rows = await sql`SELECT name FROM pantry_ingredients WHERE id = ${newMainId} AND LOWER(owner) = ${targetOwner} LIMIT 1;`;
-      if (rows.length > 0) mainName = rows[0].name;
+      const names = await lookupOwnIngredientNames(sql, [newMainId], account);
+      mainName = names.get(newMainId) || null;
     }
 
-    let proteinNames = input.proteinNames || current.protein_names || [];
+    let proteinNames: string[] = input.proteinNames || current.protein_names || [];
     if (newProteinIds.length > 0 && proteinNames.length !== newProteinIds.length) {
-      const rows = await sql`SELECT id, name FROM pantry_ingredients WHERE id = ANY(${newProteinIds}) AND LOWER(owner) = ${targetOwner};`;
-      const map = new Map(rows.map((r: any) => [r.id, r.name]));
-      proteinNames = newProteinIds.map((pid: string) => map.get(pid) || "");
+      const names = await lookupOwnIngredientNames(sql, newProteinIds, account);
+      proteinNames = newProteinIds.map((pid) => names.get(pid) || "");
     } else if (newProteinIds.length === 0) {
       proteinNames = [];
     }
 
-    let suppNames = input.supplementaryNames || current.supplementary_names || [];
+    let suppNames: string[] = input.supplementaryNames || current.supplementary_names || [];
     if (newSuppIds.length > 0 && suppNames.length !== newSuppIds.length) {
-      const rows = await sql`SELECT id, name FROM pantry_ingredients WHERE id = ANY(${newSuppIds}) AND LOWER(owner) = ${targetOwner};`;
-      const map = new Map(rows.map((r: any) => [r.id, r.name]));
-      suppNames = newSuppIds.map((sid: string) => map.get(sid) || "");
+      const names = await lookupOwnIngredientNames(sql, newSuppIds, account);
+      suppNames = newSuppIds.map((sid) => names.get(sid) || "");
     } else if (newSuppIds.length === 0) {
       suppNames = [];
     }
@@ -254,22 +244,22 @@ export async function updateDbSavedRecipe(
       UPDATE saved_recipes
       SET
         name = ${newName},
-        meal_types = ${newMealTypes},
+        meal_types = ${newMealTypes}::text[],
         main_ingredient_id = ${newMainId || null},
         main_ingredient_name = ${mainName || null},
-        protein_ids = ${newProteinIds},
-        protein_names = ${proteinNames},
-        supplementary_ids = ${newSuppIds},
-        supplementary_names = ${suppNames},
+        protein_ids = ${newProteinIds}::text[],
+        protein_names = ${proteinNames}::text[],
+        supplementary_ids = ${newSuppIds}::text[],
+        supplementary_names = ${suppNames}::text[],
         source_url = ${newSourceUrl || null}
-      WHERE id = ${id} AND LOWER(owner) = ${targetOwner};
+      WHERE id = ${id} AND user_id = ${account.userId};
     `;
 
     const updatedRecipe: SavedRecipe = {
       id,
       name: newName,
       mealTypes: newMealTypes,
-      owner: current.owner,
+      owner: account.ownerName,
       mainIngredientId: newMainId || undefined,
       mainIngredientName: mainName || undefined,
       proteinId: newProteinIds[0] || undefined,
@@ -292,27 +282,26 @@ export async function updateDbSavedRecipe(
 }
 
 /**
- * Deletes a saved recipe from Neon Postgres.
+ * Deletes one of the account's saved recipes.
  */
 export async function deleteDbSavedRecipe(
   id: string,
-  owner: string
+  account: Account
 ): Promise<{ success: boolean }> {
   const sql = getSql();
   if (!sql) return { success: true };
 
   try {
     await ensureSchema();
-    const targetOwner = owner.trim().toLowerCase();
 
     await sql`
       DELETE FROM saved_recipes
-      WHERE id = ${id} AND LOWER(owner) = ${targetOwner};
+      WHERE id = ${id} AND user_id = ${account.userId};
     `;
 
     return { success: true };
   } catch (error) {
-    console.error("Error deleting saved recipe from Postgres:", error);
+    console.error("Error deleting saved recipe in Postgres:", error);
     return { success: false };
   }
 }

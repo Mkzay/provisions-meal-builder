@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalShell } from "@/components/ModalShell";
 import {
   BowlFood,
   CookingPot,
@@ -9,7 +10,6 @@ import {
 } from "@/components/icons";
 import { ClassifiedBulkItem, inferIngredientRole } from "@/lib/culinary-classifier";
 import { AddSupplyInput, IngredientRole, MealType } from "@/lib/types";
-import { AnimatePresence, motion } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
 import { AddSupplyBulkTab } from "./AddSupplyBulkTab";
 import { AddSupplyFooter } from "./AddSupplyFooter";
@@ -176,35 +176,15 @@ export const AddSupplyModal: React.FC<AddSupplyModalProps> = ({
     }
   };
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
-      <div
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-stone-900/60 backdrop-blur-xs"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="add-supply-modal-title"
-      >
-        <motion.div
-          initial={{ opacity: 0, y: 28 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 28 }}
-          transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-          className="relative w-full max-w-lg max-h-[92dvh] sm:max-h-[88vh] flex flex-col bg-[#FAF8F5] dark:bg-[#141210] border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl shadow-brutal-lg dark:shadow-brutal-dark overflow-hidden"
-        >
+    <ModalShell
+      onClose={onClose}
+      labelledBy="add-supply-modal-title"
+      panelClassName="relative w-full max-w-lg max-h-[92dvh] sm:max-h-[88vh] flex flex-col bg-[#FAF8F5] dark:bg-[#141210] border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl shadow-brutal-lg dark:shadow-brutal-dark overflow-hidden"
+    >
           {/* Mobile Pull Bar */}
-          <div className="sm:hidden w-12 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-full mx-auto mt-2.5 mb-0.5 shrink-0" />
-
           {/* Header */}
           <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b-2 border-stone-900 dark:border-stone-700 shrink-0 bg-[#FAF8F5] dark:bg-[#141210]">
             <div className="flex items-center gap-3">
@@ -343,8 +323,6 @@ export const AddSupplyModal: React.FC<AddSupplyModalProps> = ({
               onAddSingle={handleAddSingle}
             />
           </form>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        </ModalShell>
   );
 };
