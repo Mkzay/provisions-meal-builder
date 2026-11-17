@@ -2,15 +2,17 @@
 
 import { Desktop, MoonStars, Sun } from "@/components/icons";
 import { Theme, useTheme } from "@/lib/theme-context";
-import React, { useEffect, useState } from "react";
+import React, { useSyncExternalStore } from "react";
+
+// true in the browser, false while rendering on the server; no effect or extra render needed.
+const noSubscribe = () => () => {};
+function useIsClient(): boolean {
+  return useSyncExternalStore(noSubscribe, () => true, () => false);
+}
 
 export const ThemeToggle: React.FC<{ className?: string }> = ({ className = "" }) => {
   const { resolvedTheme, toggleTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useIsClient();
 
   if (!mounted) {
     return (
@@ -28,7 +30,7 @@ export const ThemeToggle: React.FC<{ className?: string }> = ({ className = "" }
       onClick={toggleTheme}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className={`p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-amber-300 shadow-brutal-xs hover:bg-stone-50 dark:hover:bg-stone-700 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center ${className}`}
+      className={`min-h-11 min-w-11 inline-flex items-center justify-center p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-amber-300 shadow-brutal-xs hover:bg-stone-50 dark:hover:bg-stone-700 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center ${className}`}
     >
       {isDark ? (
         <Sun size={18} weight="bold" className="text-amber-400" />
@@ -41,11 +43,7 @@ export const ThemeToggle: React.FC<{ className?: string }> = ({ className = "" }
 
 export const ThemeSegmentedControl: React.FC<{ className?: string }> = ({ className = "" }) => {
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useIsClient();
 
   if (!mounted) {
     return (
@@ -106,7 +104,7 @@ export const ThemeSegmentedControl: React.FC<{ className?: string }> = ({ classN
             key={opt.id}
             type="button"
             onClick={() => setTheme(opt.id)}
-            className={`py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 ${
+            className={`min-h-11 py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 ${
               isActive
                 ? "bg-amber-300 dark:bg-amber-400 text-stone-950 border border-stone-900 dark:border-stone-950 shadow-xs"
                 : "text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white"

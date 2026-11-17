@@ -127,9 +127,9 @@ export const LandingInteractiveDemo: React.FC = () => {
             >
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-base">🇳🇬</span>
-                <span className="text-[11px] font-black uppercase text-stone-900 dark:text-stone-100">Cultural Blueprints</span>
+                <span className="text-xs font-black uppercase text-stone-900 dark:text-stone-100">Cultural Blueprints</span>
               </div>
-              <p className="text-[10px] text-stone-600 dark:text-stone-400 font-medium leading-relaxed">
+              <p className="text-xs text-stone-600 dark:text-stone-400 font-medium leading-relaxed">
                 Authentic Nigerian pairings. No awkward AI suggestions.
               </p>
             </motion.div>
@@ -141,9 +141,9 @@ export const LandingInteractiveDemo: React.FC = () => {
             >
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-base">♻️</span>
-                <span className="text-[11px] font-black uppercase text-stone-900 dark:text-amber-200">Leftover Memory</span>
+                <span className="text-xs font-black uppercase text-stone-900 dark:text-amber-200">Leftover Memory</span>
               </div>
-              <p className="text-[10px] text-stone-700 dark:text-amber-300/80 font-medium leading-relaxed">
+              <p className="text-xs text-stone-700 dark:text-amber-300/80 font-medium leading-relaxed">
                 Dinner leftovers auto-promote into tomorrow&apos;s 2-minute lunch.
               </p>
             </motion.div>
@@ -158,9 +158,9 @@ export const LandingInteractiveDemo: React.FC = () => {
             >
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-base">⚡</span>
-                <span className="text-[11px] font-black uppercase text-stone-900 dark:text-emerald-200">In-Stock Only</span>
+                <span className="text-xs font-black uppercase text-stone-900 dark:text-emerald-200">In-Stock Only</span>
               </div>
-              <p className="text-[10px] text-stone-700 dark:text-emerald-300/80 font-medium leading-relaxed">
+              <p className="text-xs text-stone-700 dark:text-emerald-300/80 font-medium leading-relaxed">
                 Zero shopping runs. Built from whatever you currently have.
               </p>
             </motion.div>
@@ -172,9 +172,9 @@ export const LandingInteractiveDemo: React.FC = () => {
             >
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-base">🥗</span>
-                <span className="text-[11px] font-black uppercase text-stone-900 dark:text-purple-200">Balanced Nutrition</span>
+                <span className="text-xs font-black uppercase text-stone-900 dark:text-purple-200">Balanced Nutrition</span>
               </div>
-              <p className="text-[10px] text-stone-700 dark:text-purple-300/80 font-medium leading-relaxed">
+              <p className="text-xs text-stone-700 dark:text-purple-300/80 font-medium leading-relaxed">
                 Automatic tracking for high protein, fiber, and iron.
               </p>
             </motion.div>
@@ -192,7 +192,7 @@ export const LandingInteractiveDemo: React.FC = () => {
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-5 border-b-2 border-stone-900/15 dark:border-stone-700">
                 <div>
-                  <span className="text-[11px] font-black uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  <span className="text-xs font-black uppercase tracking-wider text-stone-500 dark:text-stone-400">
                     Curated Combination
                   </span>
                   <h3 className="font-display font-black text-xl sm:text-2xl text-stone-950 dark:text-stone-100 mt-0.5">
@@ -212,25 +212,25 @@ export const LandingInteractiveDemo: React.FC = () => {
               {/* Breakdown Items */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-5">
                 <div className="bg-white dark:bg-stone-800/90 p-3.5 rounded-2xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-sm">
-                  <span className="block text-[10px] font-black uppercase text-stone-500 dark:text-stone-400">Base / Main</span>
+                  <span className="block text-xs font-black uppercase text-stone-500 dark:text-stone-400">Base / Main</span>
                   <span className="font-black text-stone-900 dark:text-stone-100 text-sm mt-1 block">{activeDish.main}</span>
-                  <span className="inline-block text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mt-1 bg-emerald-50 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-800">
+                  <span className="inline-block text-xs font-bold text-emerald-700 dark:text-emerald-300 mt-1 bg-emerald-50 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-800">
                     ✓ In Kitchen Pantry
                   </span>
                 </div>
 
                 <div className="bg-white dark:bg-stone-800/90 p-3.5 rounded-2xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-sm">
-                  <span className="block text-[10px] font-black uppercase text-stone-500 dark:text-stone-400">Curated Protein</span>
+                  <span className="block text-xs font-black uppercase text-stone-500 dark:text-stone-400">Curated Protein</span>
                   <span className="font-black text-stone-900 dark:text-stone-100 text-sm mt-1 block">{currentProtein}</span>
-                  <span className="inline-block text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mt-1 bg-emerald-50 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-800">
+                  <span className="inline-block text-xs font-bold text-emerald-700 dark:text-emerald-300 mt-1 bg-emerald-50 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-300 dark:border-emerald-800">
                     ✓ High Protein
                   </span>
                 </div>
 
                 <div className="bg-white dark:bg-stone-800/90 p-3.5 rounded-2xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-sm">
-                  <span className="block text-[10px] font-black uppercase text-stone-500 dark:text-stone-400">Sides / Balance</span>
+                  <span className="block text-xs font-black uppercase text-stone-500 dark:text-stone-400">Sides / Balance</span>
                   <span className="font-black text-stone-900 dark:text-stone-100 text-sm mt-1 block">{activeDish.side}</span>
-                  <span className="inline-block text-[10px] font-bold text-amber-800 dark:text-amber-300 mt-1 bg-amber-100 dark:bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-800">
+                  <span className="inline-block text-xs font-bold text-amber-800 dark:text-amber-300 mt-1 bg-amber-100 dark:bg-amber-950/80 px-1.5 py-0.5 rounded border border-amber-300 dark:border-amber-800">
                     Authentic Pairing
                   </span>
                 </div>
@@ -247,7 +247,7 @@ export const LandingInteractiveDemo: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsOutOfPrimaryProtein(!isOutOfPrimaryProtein)}
-                  className="text-xs font-black px-3.5 py-2 rounded-xl border border-stone-900 dark:border-stone-700 bg-amber-200 dark:bg-amber-400 hover:bg-amber-300 dark:hover:bg-amber-300 text-stone-950 shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-0.5 active:translate-y-0.5 transition-all text-center"
+                  className="inline-flex items-center justify-center min-h-11 text-xs font-black px-3.5 py-2 rounded-xl border border-stone-900 dark:border-stone-700 bg-amber-200 dark:bg-amber-400 hover:bg-amber-300 dark:hover:bg-amber-300 text-stone-950 shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-0.5 active:translate-y-0.5 transition-all text-center"
                 >
                   {isOutOfPrimaryProtein ? "Restock Primary" : "Test Fallback Match"}
                 </button>

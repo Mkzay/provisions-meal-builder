@@ -6,39 +6,51 @@ import { describeFailure, restoreAt, sendJson } from "./api-client";
 import { showToast } from "./toast";
 import { CreateSavedRecipeInput, SavedRecipe, UpdateSavedRecipeInput } from "./types";
 
+/** Loads the saved recipes. Returns null (after telling the person) when they could not be loaded. */
+async function fetchRecipeList(): Promise<SavedRecipe[] | null> {
+  try {
+    const res = await fetch("/api/notion/recipes", { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      return Array.isArray(data.recipes) ? data.recipes : null;
+    }
+    if (res.status !== 401) {
+      showToast({ tone: "error", message: "Couldn't load your saved recipes. Close and reopen the app to try again." });
+    }
+  } catch (err) {
+    console.error("Failed to fetch saved recipes:", err);
+    showToast({ tone: "error", message: "Couldn't load your saved recipes. You seem to be offline." });
+  }
+  return null;
+}
+
 export function useSavedRecipes() {
   const { data: session, status } = useSession();
   const [savedRecipes, setSavedRecipes] = useState<SavedRecipe[]>([]);
   const [isOpen, setIsOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
   const fetchRecipes = useCallback(async () => {
     if (status !== "authenticated") return;
     setIsLoading(true);
-    try {
-      const res = await fetch("/api/notion/recipes", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.recipes)) {
-          setSavedRecipes(data.recipes);
-        }
-      } else if (res.status !== 401) {
-        showToast({ tone: "error", message: "Couldn't load your saved recipes. Close and reopen the app to try again." });
-      }
-    } catch (err) {
-      console.error("Failed to fetch saved recipes:", err);
-      showToast({ tone: "error", message: "Couldn't load your saved recipes. You seem to be offline." });
-    } finally {
-      setIsLoading(false);
-    }
+    const list = await fetchRecipeList();
+    if (list) setSavedRecipes(list);
+    setIsLoading(false);
   }, [status]);
 
   useEffect(() => {
-    if (status === "authenticated") {
-      fetchRecipes();
-    }
-  }, [status, fetchRecipes]);
+    if (status !== "authenticated") return;
+    let active = true;
+    void fetchRecipeList().then((list) => {
+      if (!active) return;
+      if (list) setSavedRecipes(list);
+      setIsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [status]);
 
   const createRecipe = useCallback(
     async (input: CreateSavedRecipeInput): Promise<{ success: boolean; id?: string }> => {

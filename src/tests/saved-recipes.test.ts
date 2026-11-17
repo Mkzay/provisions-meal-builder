@@ -19,9 +19,7 @@ describe("Saved Recipes (Database 6 & Personal Suggestion Scoring)", () => {
 
   const rice = stock.find((i) => i.id === "ing-rice")!;
   const chicken = stock.find((i) => i.id === "ing-chicken")!;
-  const beef = stock.find((i) => i.id === "ing-beef")!;
   const dodo = stock.find((i) => i.id === "ing-dodo")!;
-  const coleslaw = stock.find((i) => i.id === "ing-coleslaw")!;
   const yam = stock.find((i) => i.id === "ing-yam")!;
   const eggs = stock.find((i) => i.id === "ing-eggs")!;
 

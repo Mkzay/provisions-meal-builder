@@ -28,6 +28,7 @@ export const Toaster: React.FC = () => {
 
   return (
     <div
+      data-toast-region
       aria-live="polite"
       aria-relevant="additions"
       className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-6 sm:bottom-6 z-[70] flex flex-col gap-2 sm:w-96 pointer-events-none"
@@ -46,7 +47,7 @@ export const Toaster: React.FC = () => {
             <button
               type="button"
               onClick={() => runToastAction(toast.id)}
-              className="min-h-[44px] px-4 rounded-xl border-2 border-stone-900 bg-amber-300 text-stone-900 text-sm font-bold hover:bg-amber-200 active:translate-x-[1px] active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-stone-900 transition-all shrink-0"
+              className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl border-2 border-stone-900 bg-amber-300 text-stone-900 text-sm font-bold hover:bg-amber-200 active:translate-x-[1px] active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-stone-900 transition-all shrink-0"
             >
               {toast.actionLabel}
             </button>

@@ -6,6 +6,7 @@ import { WALKTHROUGH_STORAGE_KEY } from "@/components/AppWalkthroughModal";
 import { BottomNavBar, NavTabId } from "@/components/BottomNavBar";
 import { CompanionNoteCard } from "@/components/CompanionNoteCard";
 import { CulinaryCompanion } from "@/components/CulinaryCompanion";
+import { DecideForMeButton } from "@/components/DecideForMeButton";
 import { EmptyKitchenStarterCard } from "@/components/EmptyKitchenStarterCard";
 import { GentleSafetyNet } from "@/components/GentleSafetyNet";
 import { ArrowLeft } from "@/components/icons";
@@ -24,6 +25,7 @@ import { PersonalHubTab } from "@/components/PersonalHubModal";
 import { ProfileOnboardingBanner } from "@/components/ProfileOnboardingBanner";
 import { PulsingLogoLoader } from "@/components/PulsingLogoLoader";
 import { ReadyMealHero } from "@/components/ReadyMealHero";
+import { getAvailableMains, getAvailableReadyMeals, getDefaultMealTypeByHour } from "@/lib/flow-logic";
 import { fetchClientProfile, getClientProfileCached, hasProfilePromptBeenDismissed } from "@/lib/profile-storage";
 import { MealProfile } from "@/lib/types";
 import { useMealBuilder } from "@/lib/useMealBuilder";
@@ -59,15 +61,14 @@ function MealBuilderApp({ owner }: { owner: string }) {
   const [clientProfile, setClientProfile] = useState<MealProfile | null>(() => getClientProfileCached(owner));
   const [hasProfile, setHasProfile] = useState<boolean | null>(null);
   const [isPromptDismissed] = useState<boolean>(() => hasProfilePromptBeenDismissed());
-  const [isWalkthroughOpen, setIsWalkthroughOpen] = useState(false);
-  const [activeNavTab, setActiveNavTab] = useState<NavTabId>("builder");
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const seen = localStorage.getItem(WALKTHROUGH_STORAGE_KEY);
-      if (!seen) setIsWalkthroughOpen(true);
+  const [isWalkthroughOpen, setIsWalkthroughOpen] = useState(() => {
+    try {
+      return !localStorage.getItem(WALKTHROUGH_STORAGE_KEY);
+    } catch {
+      return false;
     }
-  }, []);
+  });
+  const [activeNavTab, setActiveNavTab] = useState<NavTabId>("builder");
 
   useEffect(() => {
     fetchClientProfile(owner).then((p) => {
@@ -93,9 +94,9 @@ function MealBuilderApp({ owner }: { owner: string }) {
     selectedSupplementary, selectedSupplementaries, pairingResult,
     isLeftoverModalOpen, setIsLeftoverModalOpen, isLogging,
     availableReadyMeals, availableMains, totalAvailableInMealType,
-    handleRefreshCatalogue, handleSeedStarterIngredients, handleResetSeedData, handleResetToHome,
+    handleSeedStarterIngredients, handleResetToHome,
     handleSelectMealType, handleSelectReadyMeal, handleBypassReadyMeal,
-    handleSuggestForMe, handleManualPickMode, handleSelectMain,
+    handleSuggestForMe, handleDecideForMe, handleManualPickMode, handleSelectMain,
     handleConfirmCombo, handleConfirmAndLog, handleSubmitLeftoverDecision,
     handleQuickAddStaples, handleAddSupply, handleAddBulkSupplies,
     handleToggleAvailability, handleUpdateSupply, handleDeleteSupply, handleCookSavedRecipe,
@@ -103,12 +104,19 @@ function MealBuilderApp({ owner }: { owner: string }) {
   } = useMealBuilder(owner, undefined, savedRecipes);
 
   const missingIngredientNames = catalogue.ingredients.filter((i) => !i.available).map((i) => i.name);
+
+  // The meal that fits the time of day, offered as a one-tap shortcut on the home screen.
+  const mealTypeNow = getDefaultMealTypeByHour(new Date().getHours(), clientProfile?.mealsPerDay);
+  const readyNow = getAvailableReadyMeals(catalogue.readyMeals, mealTypeNow).length;
+  const canDecideNow = readyNow > 0 || getAvailableMains(catalogue.ingredients, mealTypeNow).length > 0;
   useNotificationRunner(owner, missingIngredientNames);
 
   const handleSelectNavTab = (tab: NavTabId) => {
     setActiveNavTab(tab);
     if (tab === "builder") {
-      handleResetToHome();
+      // Never throw away a meal in progress: "Back to meal selection" is the way to start over.
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
     } else if (tab === "recipes") {
       openSavedRecipes();
     } else if (tab === "pantry") {
@@ -192,7 +200,7 @@ function MealBuilderApp({ owner }: { owner: string }) {
               <div className="mb-4">
                 <button
                   onClick={handleResetToHome}
-                  className="inline-flex items-center gap-1.5 text-xs font-black text-stone-900 dark:text-stone-100 bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 px-3.5 py-2 rounded-xl shadow-brutal-xs dark:shadow-brutal-dark-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none transition-all"
+                  className="min-h-11 inline-flex items-center gap-1.5 text-xs font-black text-stone-900 dark:text-stone-100 bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 px-3.5 py-2 rounded-xl shadow-brutal-xs dark:shadow-brutal-dark-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none transition-all"
                   aria-label="Back to meal selection"
                 >
                   <ArrowLeft size={15} weight="bold" />
@@ -213,6 +221,9 @@ function MealBuilderApp({ owner }: { owner: string }) {
                       onSeedStarterIngredients={handleSeedStarterIngredients}
                       onOpenAddSupply={() => setIsAddSupplyOpen(true)}
                     />
+                  )}
+                  {canDecideNow && (
+                    <DecideForMeButton mealType={mealTypeNow} hasReadyFood={readyNow > 0} onDecide={handleDecideForMe} />
                   )}
                   <MealTypeSelector selectedType={mealType} onSelect={handleSelectMealType} mealsPerDay={clientProfile?.mealsPerDay} />
                 </motion.div>

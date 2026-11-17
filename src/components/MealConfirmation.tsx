@@ -2,9 +2,6 @@
 
 import {
   ArrowLeft,
-  BowlFood,
-  Check,
-  CookingPot,
   Fire,
   ForkKnife,
   Sparkle,
@@ -178,7 +175,7 @@ export const MealConfirmation: React.FC<MealConfirmationProps> = ({
               {comboTags.map((tag) => (
                 <span
                   key={tag}
-                  className="px-2 py-0.5 rounded-lg bg-white/90 dark:bg-stone-800 text-stone-800 dark:text-stone-200 text-[10px] font-extrabold border border-stone-900/40 dark:border-stone-700 shadow-2xs"
+                  className="px-2 py-0.5 rounded-lg bg-white/90 dark:bg-stone-800 text-stone-800 dark:text-stone-200 text-xs font-extrabold border border-stone-900/40 dark:border-stone-700 shadow-2xs"
                 >
                   {tag}
                 </span>
@@ -194,7 +191,7 @@ export const MealConfirmation: React.FC<MealConfirmationProps> = ({
           👉
         </div>
         <div className="space-y-0.5 text-left">
-          <span className="text-[10px] font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+          <span className="text-xs font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
             First Move
           </span>
           <p className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 leading-snug">
@@ -223,7 +220,7 @@ export const MealConfirmation: React.FC<MealConfirmationProps> = ({
             </>
           )}
         </motion.button>
-        <p className="text-center text-[11px] font-bold text-stone-600 dark:text-stone-400">
+        <p className="text-center text-xs font-bold text-stone-600 dark:text-stone-400">
           Silently logs to your Kitchen Meal Log &amp; initiates the leftover check.
         </p>
       </div>

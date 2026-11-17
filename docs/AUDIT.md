@@ -270,3 +270,23 @@ Checks: `npm run typecheck` 0 errors, `npm run lint` 0 errors (71 warnings), `np
 1. Run `npm run db:check-user-ids` against a Neon branch copied from production. If it lists rows that will stay unlinked, decide who they belong to first.
 2. Note the time (Neon can restore to it), then deploy to a preview pointed at that branch and sign in as each account.
 3. Only then deploy to production. The migration runs on the first request.
+
+## 14. UI pass (2026-11-17, uncommitted on `security-hardening`)
+
+Works through the UI and UX audit, except the product-direction question (calm personal tool or public product), which is Mkzay's call.
+
+Checks: `npm run typecheck` 0 errors, `npm run lint` 0 errors and 0 warnings (was 71), `npm run test` 275 passing in 22 files, `npm run build` passing, `npm audit` 0 advisories.
+
+| Item | What changed |
+|---|---|
+| Dead Tailwind classes | 22 class names copied from Tailwind 4 (`shadow-xs`, `backdrop-blur-xs`, `border-3`, `z-60`, `w-13`, the `xs:` breakpoint...) compiled to nothing on Tailwind 3. The intended ones are now in `tailwind.config.ts` (shadows, a 475px `xs` screen); one-offs use arbitrary values. `tailwind-classes.test.ts` compiles the real stylesheet and fails on any class that produces no CSS |
+| Type | No text below 12px (161 uses of 9 to 11px). Fonts load through `next/font`, self-hosted, so visitors make no request to Google; Outfit and Plus Jakarta Sans are variable, so `font-black` now renders heavier than `font-bold` |
+| Tap targets | Every button, link and text input in the app is at least 44px. Pantry rows put their controls on a second line on phones so item names are readable. The walkthrough step dots keep their thin look inside a 44px button |
+| Flow | "Decide (meal) for me" on the home screen: ready food first, otherwise straight to a suggested plate, skipping the meal type and mode screens. The Kitchen tab scrolls to the top instead of discarding a meal in progress |
+| Login, signup, landing | The login card and landing headline render before JavaScript loads (they started at opacity 0). Signup is reframed as a request-access form with one working button. The landing nav switches to the menu below 1280px, where the links wrapped. Decorative stickers show only from 1536px, where they no longer cover the copy |
+| Accessibility | Labels linked to their inputs; labels that captioned a set of buttons are now group names. Reduced motion respected (framer-motion and CSS). The dialog Tab cycle includes the toast's Undo. Selected tabs and walkthrough steps are announced. Theme hydration warning fixed |
+| Offline | Edits, stock toggles and deletes made offline are queued and kept on screen instead of rolled back. A rating given after an offline-logged meal is sent with that meal |
+| Bugs found on the way | The Hub's "Save Profile & Weight" button saved the form's first values, so a typed weight was not sent. A delete's Undo was unreachable by keyboard while the pantry was open |
+| Lint | All 71 warnings resolved, including the 14 "set state in an effect": dialogs now mount only while open and read their starting values on mount |
+
+**How it was checked.** The signed-in app was run in the browser against mock API responses with a throwaway auth secret (never the real one or the real database), at 375, 500, 800, 1100 and 1400px, light and dark: every dialog, the full meal flow, failed saves, Undo, offline queue and replay, keyboard focus. Not checked: real Neon data, real phones, screen readers (only the markup was checked).

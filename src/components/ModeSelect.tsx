@@ -1,6 +1,6 @@
 "use client";
 
-import { ChefHat, MagicWand, Sparkle } from "@/components/icons";
+import { ChefHat, MagicWand } from "@/components/icons";
 import { motion } from "framer-motion";
 import React from "react";
 
@@ -46,7 +46,7 @@ export const ModeSelect: React.FC<ModeSelectProps> = ({
               <MagicWand size={30} weight="duotone" className="text-amber-700 dark:text-amber-300" />
             </div>
 
-            <span className="text-[11px] font-black uppercase tracking-wider text-stone-900 dark:text-amber-200 bg-white/80 dark:bg-amber-500/20 px-2.5 py-0.5 rounded-md border border-stone-900/40 dark:border-amber-500/40 inline-block mb-2">
+            <span className="text-xs font-black uppercase tracking-wider text-stone-900 dark:text-amber-200 bg-white/80 dark:bg-amber-500/20 px-2.5 py-0.5 rounded-md border border-stone-900/40 dark:border-amber-500/40 inline-block mb-2">
               Zero Decision Mode
             </span>
             <h4 className="text-xl sm:text-2xl font-display font-black text-stone-900 dark:text-stone-100 tracking-tight">
@@ -81,7 +81,7 @@ export const ModeSelect: React.FC<ModeSelectProps> = ({
               <ChefHat size={30} weight="duotone" className="text-emerald-800 dark:text-emerald-300" />
             </div>
 
-            <span className="text-[11px] font-black uppercase tracking-wider text-stone-900 dark:text-emerald-200 bg-white/80 dark:bg-emerald-500/20 px-2.5 py-0.5 rounded-md border border-stone-900/40 dark:border-emerald-500/40 inline-block mb-2">
+            <span className="text-xs font-black uppercase tracking-wider text-stone-900 dark:text-emerald-200 bg-white/80 dark:bg-emerald-500/20 px-2.5 py-0.5 rounded-md border border-stone-900/40 dark:border-emerald-500/40 inline-block mb-2">
               Craving Mode
             </span>
             <h4 className="text-xl sm:text-2xl font-display font-black text-stone-900 dark:text-stone-100 tracking-tight">

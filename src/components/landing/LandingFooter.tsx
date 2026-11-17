@@ -58,7 +58,7 @@ export const LandingFooter: React.FC = () => {
               <span className="font-display font-black text-base tracking-tight text-white block">
                 Provisions
               </span>
-              <span className="text-[11px] text-stone-400 font-medium">
+              <span className="text-xs text-stone-400 font-medium">
                 Authentic Nigerian Kitchen Intelligence
               </span>
             </div>
@@ -95,7 +95,7 @@ export const LandingFooter: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-8 pt-8 border-t border-stone-800 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between text-[11px] text-stone-400 gap-2">
+        <div className="mt-8 pt-8 border-t border-stone-800 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between text-xs text-stone-400 gap-2">
           <span>&copy; {new Date().getFullYear()} Provisions. Designed for real households.</span>
           <span>Crafted with authentic Nigerian culinary wisdom.</span>
         </div>

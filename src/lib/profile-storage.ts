@@ -71,7 +71,7 @@ export async function fetchClientProfile(owner?: string): Promise<MealProfile | 
       return data.profile;
     }
     return cached || null;
-  } catch (err) {
+  } catch {
     console.error("Failed to fetch profile, using cached copy");
     return cached;
   }
@@ -122,7 +122,7 @@ export async function saveClientProfile(profile: {
       setClientProfileCached(data.profile);
     }
     return { success: true, profile: data.profile || optimisticProfile };
-  } catch (err) {
+  } catch {
     console.error("Failed to save profile to the server");
     return {
       success: true,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkle, User, X } from "@/components/icons";
+import { Sparkle, User } from "@/components/icons";
 import { setProfilePromptDismissed } from "@/lib/profile-storage";
 import React, { useState } from "react";
 
@@ -31,7 +31,7 @@ export const ProfileOnboardingBanner: React.FC<ProfileOnboardingBannerProps> = (
         </div>
         <div className="space-y-1 min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white dark:bg-stone-800 border border-stone-900/40 dark:border-stone-700 text-stone-900 dark:text-stone-200">
+            <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white dark:bg-stone-800 border border-stone-900/40 dark:border-stone-700 text-stone-900 dark:text-stone-200">
               Optional Setup
             </span>
             <span className="text-xs font-bold text-stone-700 dark:text-stone-400 truncate">
@@ -48,14 +48,14 @@ export const ProfileOnboardingBanner: React.FC<ProfileOnboardingBannerProps> = (
         <button
           type="button"
           onClick={handleDismiss}
-          className="py-2 px-3 rounded-xl text-xs font-bold text-stone-700 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-black/5 dark:hover:bg-white/10 transition-all text-left sm:text-center"
+          className="min-h-11 py-2 px-3 rounded-xl text-xs font-bold text-stone-700 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-black/5 dark:hover:bg-white/10 transition-all text-left sm:text-center"
         >
           Maybe later
         </button>
         <button
           type="button"
           onClick={onOpenProfile}
-          className="py-2 px-4 rounded-xl text-xs font-black bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-stone-900 dark:text-stone-100 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-xs hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5 shrink-0"
+          className="min-h-11 py-2 px-4 rounded-xl text-xs font-black bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-stone-900 dark:text-stone-100 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-xs hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none transition-all flex items-center gap-1.5 shrink-0"
         >
           <User size={14} weight="bold" />
           <span>Set Goal</span>

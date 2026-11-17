@@ -8,7 +8,7 @@ import { ThemeSegmentedControl } from "@/components/ThemeToggle";
 import { MealProfile } from "@/lib/types";
 import { signOut } from "next-auth/react";
 import { clearDeviceCaches } from "@/lib/offline-storage";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 export type PersonalHubTab = "profile" | "progress";
 
@@ -20,7 +20,7 @@ interface PersonalHubModalProps {
   owner?: string;
 }
 
-export const PersonalHubModal: React.FC<PersonalHubModalProps> = ({
+const PersonalHubModalBody: React.FC<PersonalHubModalProps> = ({
   isOpen,
   initialTab = "profile",
   onClose,
@@ -33,11 +33,6 @@ export const PersonalHubModal: React.FC<PersonalHubModalProps> = ({
   const [isProfileJustSaved, setIsProfileJustSaved] = useState(false);
   const saveProfileRef = React.useRef<(() => Promise<void>) | undefined>(undefined);
 
-  useEffect(() => {
-    if (isOpen) {
-      setActiveTab(initialTab);
-    }
-  }, [isOpen, initialTab]);
 
   if (!isOpen) return null;
 
@@ -75,7 +70,7 @@ export const PersonalHubModal: React.FC<PersonalHubModalProps> = ({
             <button
               onClick={onClose}
               aria-label="Close personal space"
-              className="p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all shrink-0"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all shrink-0"
             >
               <X size={18} weight="bold" />
             </button>
@@ -84,7 +79,7 @@ export const PersonalHubModal: React.FC<PersonalHubModalProps> = ({
           {/* Theme & Segmented Tab Switcher */}
           <div className="px-4 sm:px-6 py-3 sm:py-3.5 border-b-2 border-stone-900/10 dark:border-stone-800 bg-[#FAF8F5] dark:bg-[#181614] shrink-0 space-y-3">
             <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-2 sm:gap-3 px-1">
-              <span className="text-[11px] font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
+              <span className="text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
                 Color Theme
               </span>
               <div className="w-full xs:w-auto xs:min-w-[260px] sm:min-w-[280px]">
@@ -95,13 +90,14 @@ export const PersonalHubModal: React.FC<PersonalHubModalProps> = ({
             <div className="grid grid-cols-2 gap-2 p-1 bg-stone-200/80 dark:bg-stone-800/80 rounded-2xl border-2 border-stone-900 dark:border-stone-700">
               <button
                 type="button"
+                aria-pressed={activeTab === "profile"}
                 onClick={() => {
                   if (typeof window !== "undefined" && window.navigator?.vibrate) {
                     window.navigator.vibrate(8);
                   }
                   setActiveTab("profile");
                 }}
-                className={`py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
+                className={`min-h-11 py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
                   activeTab === "profile"
                     ? "bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950 border-2 border-stone-900 dark:border-stone-900 shadow-brutal-xs"
                     : "text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white"
@@ -113,13 +109,14 @@ export const PersonalHubModal: React.FC<PersonalHubModalProps> = ({
 
               <button
                 type="button"
+                aria-pressed={activeTab === "progress"}
                 onClick={() => {
                   if (typeof window !== "undefined" && window.navigator?.vibrate) {
                     window.navigator.vibrate(8);
                   }
                   setActiveTab("progress");
                 }}
-                className={`py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
+                className={`min-h-11 py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
                   activeTab === "progress"
                     ? "bg-purple-300 dark:bg-purple-400 text-stone-900 dark:text-stone-950 border-2 border-stone-900 dark:border-stone-900 shadow-brutal-xs"
                     : "text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white"
@@ -159,7 +156,7 @@ export const PersonalHubModal: React.FC<PersonalHubModalProps> = ({
                     isProfileJustSaved ? "bg-emerald-500 animate-pulse" : "bg-emerald-500"
                   }`}
                 />
-                <span className="text-[11px] sm:text-xs font-bold text-stone-800 dark:text-amber-200 truncate">
+                <span className="text-xs font-bold text-stone-800 dark:text-amber-200 truncate">
                   {isProfileJustSaved ? "✓ Profile & weight saved to cloud!" : "Auto-saves on selection"}
                 </span>
               </div>
@@ -167,7 +164,7 @@ export const PersonalHubModal: React.FC<PersonalHubModalProps> = ({
                 type="button"
                 onClick={() => saveProfileRef.current?.()}
                 disabled={isProfileSaving}
-                className={`py-1.5 px-3.5 sm:px-4 rounded-xl font-black text-xs border-2 border-stone-900 shadow-brutal-xs transition-all active:translate-x-[1px] active:translate-y-[1px] shrink-0 ${
+                className={`inline-flex items-center justify-center min-h-11 py-1.5 px-3.5 sm:px-4 rounded-xl font-black text-xs border-2 border-stone-900 shadow-brutal-xs transition-all active:translate-x-[1px] active:translate-y-[1px] shrink-0 ${
                   isProfileJustSaved
                     ? "bg-emerald-400 text-stone-900"
                     : isProfileSaving
@@ -194,20 +191,20 @@ export const PersonalHubModal: React.FC<PersonalHubModalProps> = ({
                 clearDeviceCaches();
                 void signOut({ callbackUrl: "/login" });
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-xs bg-rose-100 dark:bg-rose-950/80 hover:bg-rose-200 dark:hover:bg-rose-900 text-rose-900 dark:text-rose-200 border-2 border-stone-900 dark:border-rose-700 shadow-brutal-xs hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none transition-all"
+              className="min-h-11 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-xs bg-rose-100 dark:bg-rose-950/80 hover:bg-rose-200 dark:hover:bg-rose-900 text-rose-900 dark:text-rose-200 border-2 border-stone-900 dark:border-rose-700 shadow-brutal-xs hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none transition-all"
               title="Sign out of current account"
             >
               <SignOut size={14} weight="bold" />
               <span>Sign Out</span>
             </button>
             <div className="flex items-center gap-2 sm:gap-3">
-              <span className="hidden sm:inline text-[11px] font-bold text-stone-500 dark:text-stone-400">
+              <span className="hidden sm:inline text-xs font-bold text-stone-500 dark:text-stone-400">
                 {owner}&apos;s instance · No calorie counting
               </span>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 sm:px-6 py-2 sm:py-2.5 rounded-xl font-bold text-xs bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-950 border-2 border-stone-900 dark:border-stone-900 shadow-brutal-sm hover:bg-stone-800 dark:hover:bg-amber-300 transition-all"
+                className="inline-flex items-center justify-center min-h-11 px-5 sm:px-6 py-2 sm:py-2.5 rounded-xl font-bold text-xs bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-950 border-2 border-stone-900 dark:border-stone-900 shadow-brutal-sm hover:bg-stone-800 dark:hover:bg-amber-300 transition-all"
               >
                 Done
               </button>
@@ -216,3 +213,7 @@ export const PersonalHubModal: React.FC<PersonalHubModalProps> = ({
         </ModalShell>
   );
 };
+
+/** Mounted only while open, so it always opens on the tab it was asked for. */
+export const PersonalHubModal: React.FC<PersonalHubModalProps> = (props) =>
+  props.isOpen ? <PersonalHubModalBody {...props} /> : null;

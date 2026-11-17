@@ -26,8 +26,6 @@ interface AppHeaderProps {
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
-  isCachedFallback = false,
-  onOpenSettings,
   onResetToHome,
   onOpenNotifications,
   onOpenAddSupply,
@@ -76,7 +74,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         <div className="flex items-center justify-between gap-2 sm:gap-4">
           <button
             onClick={onResetToHome}
-            className="flex items-center gap-2 sm:gap-3 text-left group transition-transform active:scale-[0.99] shrink-0"
+            className="min-h-11 flex items-center gap-2 sm:gap-3 text-left group transition-transform active:scale-[0.99] shrink-0"
             aria-label="Provisions Home"
           >
             <ProvisionsLogo className="w-8 h-8 sm:w-10 sm:h-10 shrink-0" />
@@ -85,12 +83,12 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 <span className="text-base sm:text-2xl font-display font-black tracking-tight text-stone-900 dark:text-stone-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors whitespace-nowrap">
                   Provisions
                 </span>
-                <span className="hidden md:inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950 border border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-sm">
+                <span className="hidden md:inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950 border border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-sm">
                   <Sparkle size={11} weight="fill" />
                   <span>Kitchen</span>
                 </span>
               </div>
-              <p className="hidden md:block text-[11px] text-stone-500 dark:text-stone-400 font-medium">
+              <p className="hidden md:block text-xs text-stone-500 dark:text-stone-400 font-medium">
                 Your meal decider
               </p>
             </div>
@@ -102,7 +100,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             <button
               onClick={onOpenAddSupply}
               aria-label="Restock supplies to kitchen"
-              className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:h-9 sm:w-9 lg:h-10 lg:w-auto text-xs font-black p-0 lg:px-3.5 rounded-xl bg-emerald-300 hover:bg-emerald-400 text-stone-900 border-2 border-stone-900 shadow-brutal-xs lg:shadow-brutal-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 transition-all shrink-0"
+              className="min-h-11 inline-flex items-center justify-center gap-1.5 min-w-11 text-xs font-black p-0 lg:px-3.5 rounded-xl bg-emerald-300 hover:bg-emerald-400 text-stone-900 border-2 border-stone-900 shadow-brutal-xs lg:shadow-brutal-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 transition-all shrink-0"
               title="Add new ingredient or ready meal"
             >
               <Plus size={16} weight="bold" />
@@ -113,7 +111,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             {onOpenSavedRecipes && (
               <button
                 onClick={onOpenSavedRecipes}
-                className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:h-9 sm:w-9 lg:h-10 lg:w-auto text-xs font-black p-0 lg:px-3.5 rounded-xl bg-orange-200 hover:bg-orange-300 text-stone-900 border-2 border-stone-900 shadow-brutal-xs lg:shadow-brutal-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 transition-all shrink-0"
+                className="min-h-11 inline-flex items-center justify-center gap-1.5 min-w-11 text-xs font-black p-0 lg:px-3.5 rounded-xl bg-orange-200 hover:bg-orange-300 text-stone-900 border-2 border-stone-900 shadow-brutal-xs lg:shadow-brutal-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 transition-all shrink-0"
                 title="My Saved Recipes"
                 aria-label="My Saved Recipes"
               >
@@ -125,7 +123,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             {/* Meal Reminders Button */}
             <button
               onClick={onOpenNotifications}
-              className="inline-flex items-center justify-center h-9 w-9 lg:h-10 lg:w-10 p-2 sm:p-2.5 rounded-xl bg-amber-200 hover:bg-amber-300 text-stone-900 border-2 border-stone-900 shadow-brutal-xs lg:shadow-brutal-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 transition-all shrink-0"
+              className="min-h-11 min-w-11 inline-flex items-center justify-center min-w-11 p-2 sm:p-2.5 rounded-xl bg-amber-200 hover:bg-amber-300 text-stone-900 border-2 border-stone-900 shadow-brutal-xs lg:shadow-brutal-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 transition-all shrink-0"
               title="Manage meal notification reminders"
               aria-label="Meal Reminders"
             >
@@ -136,7 +134,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             {onOpenWalkthrough && (
               <button
                 onClick={onOpenWalkthrough}
-                className="inline-flex items-center justify-center h-9 w-9 lg:h-10 lg:w-10 p-2 sm:p-2.5 rounded-xl bg-purple-200 hover:bg-purple-300 text-stone-900 border-2 border-stone-900 shadow-brutal-xs lg:shadow-brutal-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 transition-all shrink-0 font-display font-black text-xs"
+                className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 sm:p-2.5 rounded-xl bg-purple-200 hover:bg-purple-300 text-stone-900 border-2 border-stone-900 shadow-brutal-xs lg:shadow-brutal-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 transition-all shrink-0 font-display font-black text-xs"
                 title="How Provisions Works (Tour)"
                 aria-label="How Provisions Works"
               >
@@ -145,7 +143,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             )}
 
             {/* Quick Dark/Light Theme Toggle */}
-            <ThemeToggle className="shrink-0 h-9 w-9 lg:h-10 lg:w-10" />
+            <ThemeToggle className="shrink-0" />
 
             {/* Personal Hub Button (Unified Eating Goal & Weight Log) */}
             {(onOpenPersonalHub || onOpenProfile || onOpenProgressLog) && (
@@ -159,7 +157,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                     onOpenProgressLog();
                   }
                 }}
-                className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:h-9 sm:w-9 lg:h-10 lg:w-auto text-xs font-black p-0 lg:px-3.5 rounded-xl bg-rose-200 hover:bg-rose-300 text-stone-900 border-2 border-stone-900 shadow-brutal-xs lg:shadow-brutal-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 transition-all shrink-0"
+                className="min-h-11 inline-flex items-center justify-center gap-1.5 min-w-11 text-xs font-black p-0 lg:px-3.5 rounded-xl bg-rose-200 hover:bg-rose-300 text-stone-900 border-2 border-stone-900 shadow-brutal-xs lg:shadow-brutal-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 transition-all shrink-0"
                 title={`${owner}'s Personal Space (Eating Goal & Weight Log)`}
                 aria-label={`${owner}'s Personal Space`}
               >
@@ -177,7 +175,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-display font-black tracking-tight text-stone-900 dark:text-stone-100 leading-tight">
             {greeting.text}
           </h1>
-          <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-2 sm:px-2.5 py-0.5 rounded-full bg-amber-300 text-stone-900 border border-stone-900 shadow-brutal-xs">
+          <span className="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-2 sm:px-2.5 py-0.5 rounded-full bg-amber-300 text-stone-900 border border-stone-900 shadow-brutal-xs">
             <Sparkle size={11} weight="fill" />
             <span>Studio</span>
           </span>

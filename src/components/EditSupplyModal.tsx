@@ -3,7 +3,7 @@
 import { ModalShell } from "@/components/ModalShell";
 import { Check, PencilSimple, X } from "@/components/icons";
 import { MealType } from "@/lib/types";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 const ALL_MEAL_TYPES: MealType[] = ["Breakfast", "Lunch", "Dinner", "Snack"];
 const ROLES: Array<"Main" | "Protein" | "Supplementary"> = ["Main", "Protein", "Supplementary"];
@@ -27,24 +27,17 @@ interface EditSupplyModalProps {
   ) => Promise<void>;
 }
 
-export const EditSupplyModal: React.FC<EditSupplyModalProps> = ({
+const EditSupplyModalBody: React.FC<EditSupplyModalProps & { item: EditSupplyItem }> = ({
   isOpen,
   item,
   onClose,
   onSave,
 }) => {
-  const [name, setName] = useState("");
-  const [role, setRole] = useState<"Main" | "Protein" | "Supplementary">("Main");
-  const [mealTypes, setMealTypes] = useState<MealType[]>(["Lunch", "Dinner"]);
+  const [name, setName] = useState(item.name);
+  const [role, setRole] = useState<"Main" | "Protein" | "Supplementary">((item.role as "Main" | "Protein" | "Supplementary") || "Main");
+  const [mealTypes, setMealTypes] = useState<MealType[]>(item.mealTypes.length > 0 ? item.mealTypes : ["Lunch", "Dinner"]);
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
-    if (item) {
-      setName(item.name);
-      setRole((item.role as "Main" | "Protein" | "Supplementary") || "Main");
-      setMealTypes(item.mealTypes.length > 0 ? item.mealTypes : ["Lunch", "Dinner"]);
-    }
-  }, [item]);
 
   if (!isOpen || !item) return null;
 
@@ -94,14 +87,14 @@ export const EditSupplyModal: React.FC<EditSupplyModalProps> = ({
                 <h3 className="text-base font-display font-black text-stone-900 dark:text-stone-100">
                   Edit {item.kind === "ready_meal" ? "Ready Meal" : "Food Staple"}
                 </h3>
-                <p className="text-[11px] text-stone-500 dark:text-stone-400 font-semibold">
+                <p className="text-xs text-stone-500 dark:text-stone-400 font-semibold">
                   Update name, meal times or category
                 </p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-900 dark:text-stone-100 hover:bg-stone-200 dark:hover:bg-stone-700 shadow-brutal-xs"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 p-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-900 dark:text-stone-100 hover:bg-stone-200 dark:hover:bg-stone-700 shadow-brutal-xs"
               aria-label="Close"
             >
               <X size={16} weight="bold" />
@@ -111,31 +104,31 @@ export const EditSupplyModal: React.FC<EditSupplyModalProps> = ({
           <form onSubmit={handleSave} className="space-y-4">
             {/* Name */}
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-1">
+              <label htmlFor="edit-supply-name" className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-1">
                 Item Name
               </label>
-              <input
+              <input id="edit-supply-name"
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 text-sm font-semibold rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none shadow-brutal-xs"
+                className="min-h-11 w-full px-3 py-2 text-sm font-semibold rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 focus:outline-none shadow-brutal-xs"
               />
             </div>
 
             {/* Role (for ingredients) */}
             {item.kind === "ingredient" && (
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-1.5">
+                <p id="edit-supply-role" className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-1.5">
                   Category Role
-                </label>
-                <div className="grid grid-cols-3 gap-2">
+                </p>
+                <div role="group" aria-labelledby="edit-supply-role" className="grid grid-cols-3 gap-2">
                   {ROLES.map((r) => (
                     <button
                       key={r}
                       type="button"
                       onClick={() => setRole(r)}
-                      className={`py-1.5 px-2 text-xs font-black rounded-xl border-2 border-stone-900 dark:border-stone-700 transition-all ${
+                      className={`inline-flex items-center justify-center min-h-11 py-1.5 px-2 text-xs font-black rounded-xl border-2 border-stone-900 dark:border-stone-700 transition-all ${
                         role === r
                           ? "bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950 shadow-brutal-xs"
                           : "bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700"
@@ -150,10 +143,10 @@ export const EditSupplyModal: React.FC<EditSupplyModalProps> = ({
 
             {/* Meal Times */}
             <div>
-              <label className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-1.5">
+              <p id="edit-supply-meals" className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-1.5">
                 Suggested For
-              </label>
-              <div className="flex flex-wrap gap-2">
+              </p>
+              <div role="group" aria-labelledby="edit-supply-meals" className="flex flex-wrap gap-2">
                 {ALL_MEAL_TYPES.map((mt) => {
                   const isSelected = mealTypes.includes(mt);
                   return (
@@ -161,7 +154,7 @@ export const EditSupplyModal: React.FC<EditSupplyModalProps> = ({
                       key={mt}
                       type="button"
                       onClick={() => toggleMealType(mt)}
-                      className={`px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all shadow-brutal-xs flex items-center gap-1 ${
+                      className={`min-h-11 px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all shadow-brutal-xs flex items-center gap-1 ${
                         isSelected
                           ? "bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950"
                           : "bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700"
@@ -180,14 +173,14 @@ export const EditSupplyModal: React.FC<EditSupplyModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-xs font-black text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700"
+                className="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-xs font-black text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSaving || !name.trim() || mealTypes.length === 0}
-                className="px-5 py-2 rounded-xl border-2 border-stone-900 dark:border-stone-950 bg-emerald-300 dark:bg-emerald-400 hover:bg-emerald-400 dark:hover:bg-emerald-300 text-stone-900 dark:text-stone-950 text-xs font-black shadow-brutal-xs active:translate-x-0.5 active:translate-y-0.5 transition-all disabled:opacity-50"
+                className="inline-flex items-center justify-center min-h-11 px-5 py-2 rounded-xl border-2 border-stone-900 dark:border-stone-950 bg-emerald-300 dark:bg-emerald-400 hover:bg-emerald-400 dark:hover:bg-emerald-300 text-stone-900 dark:text-stone-950 text-xs font-black shadow-brutal-xs active:translate-x-0.5 active:translate-y-0.5 transition-all disabled:opacity-50"
               >
                 {isSaving ? "Saving..." : "Save Changes"}
               </button>
@@ -196,3 +189,7 @@ export const EditSupplyModal: React.FC<EditSupplyModalProps> = ({
         </ModalShell>
   );
 };
+
+/** Mounted fresh for each item, so the form always starts from that item's values. */
+export const EditSupplyModal: React.FC<EditSupplyModalProps> = (props) =>
+  props.isOpen && props.item ? <EditSupplyModalBody key={props.item.id} {...props} item={props.item} /> : null;

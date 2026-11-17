@@ -124,12 +124,12 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
                 <h3 className="text-base sm:text-lg font-display font-black tracking-tight text-stone-900 dark:text-stone-100 truncate">
                   Kitchen Stock &amp; Inventory
                 </h3>
-                <p className="text-[11px] sm:text-xs text-stone-600 dark:text-stone-400 font-medium truncate">
+                <p className="text-xs text-stone-600 dark:text-stone-400 font-medium truncate">
                   {inStockCount} in stock • {outOfStockCount} out of stock • {owner}&apos;s kitchen
                 </p>
               </div>
             </div>
-            <button onClick={onClose} aria-label="Close inventory modal" className="p-1.5 sm:p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-xs sm:shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] transition-all shrink-0">
+            <button onClick={onClose} aria-label="Close inventory modal" className="inline-flex items-center justify-center min-h-11 min-w-11 p-1.5 sm:p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-xs sm:shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] transition-all shrink-0">
               <X size={18} weight="bold" />
             </button>
           </div>
@@ -141,7 +141,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
               placeholder="Search pantry items (e.g. Eggs, Yam, Rice)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 shadow-brutal-xs dark:shadow-brutal-dark-sm"
+              className="min-h-11 w-full bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 shadow-brutal-xs dark:shadow-brutal-dark-sm"
             />
             <div
               className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1.5 pb-1 px-0.5"
@@ -150,21 +150,21 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
               <button
                 type="button"
                 onClick={() => setStatusFilter("all")}
-                className={`px-3 py-1 rounded-xl text-xs font-black whitespace-nowrap transition-all border-2 border-stone-900 dark:border-stone-700 ${statusFilter === "all" ? "bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-950 shadow-brutal-xs dark:shadow-brutal-dark-sm" : "bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700"}`}
+                className={`inline-flex items-center justify-center min-h-11 px-3 py-1 rounded-xl text-xs font-black whitespace-nowrap transition-all border-2 border-stone-900 dark:border-stone-700 ${statusFilter === "all" ? "bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-950 shadow-brutal-xs dark:shadow-brutal-dark-sm" : "bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700"}`}
               >
                 All ({allItems.length})
               </button>
               <button
                 type="button"
                 onClick={() => setStatusFilter("in_stock")}
-                className={`px-3 py-1 rounded-xl text-xs font-black whitespace-nowrap transition-all border-2 border-stone-900 dark:border-stone-700 ${statusFilter === "in_stock" ? "bg-emerald-400 dark:bg-emerald-900/60 text-stone-900 dark:text-emerald-200 shadow-brutal-xs dark:shadow-brutal-dark-sm" : "bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700"}`}
+                className={`inline-flex items-center justify-center min-h-11 px-3 py-1 rounded-xl text-xs font-black whitespace-nowrap transition-all border-2 border-stone-900 dark:border-stone-700 ${statusFilter === "in_stock" ? "bg-emerald-400 dark:bg-emerald-900/60 text-stone-900 dark:text-emerald-200 shadow-brutal-xs dark:shadow-brutal-dark-sm" : "bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700"}`}
               >
                 In Stock ({inStockCount})
               </button>
               <button
                 type="button"
                 onClick={() => setStatusFilter("out_of_stock")}
-                className={`px-3 py-1 rounded-xl text-xs font-black whitespace-nowrap transition-all border-2 border-stone-900 dark:border-stone-700 ${statusFilter === "out_of_stock" ? "bg-rose-300 dark:bg-rose-900/60 text-stone-900 dark:text-rose-200 shadow-brutal-xs dark:shadow-brutal-dark-sm" : "bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700"}`}
+                className={`inline-flex items-center justify-center min-h-11 px-3 py-1 rounded-xl text-xs font-black whitespace-nowrap transition-all border-2 border-stone-900 dark:border-stone-700 ${statusFilter === "out_of_stock" ? "bg-rose-300 dark:bg-rose-900/60 text-stone-900 dark:text-rose-200 shadow-brutal-xs dark:shadow-brutal-dark-sm" : "bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700"}`}
               >
                 Out of Stock ({outOfStockCount})
               </button>
@@ -177,7 +177,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
                     key={cat}
                     type="button"
                     onClick={() => setCategoryFilter(isCatActive ? "all" : cat)}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-black whitespace-nowrap transition-all border border-stone-900 dark:border-stone-700 ${isCatActive ? "bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950 shadow-brutal-xs dark:shadow-brutal-dark-sm" : "bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700"}`}
+                    className={`inline-flex items-center justify-center min-h-11 px-2.5 py-1 rounded-xl text-xs font-black whitespace-nowrap transition-all border border-stone-900 dark:border-stone-700 ${isCatActive ? "bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950 shadow-brutal-xs dark:shadow-brutal-dark-sm" : "bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700"}`}
                   >
                     {cat}
                   </button>
@@ -215,7 +215,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
                           setIsSeeding(false);
                         }
                       }}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border-2 border-stone-900 dark:border-amber-700 bg-amber-300 dark:bg-amber-400 hover:bg-amber-400 dark:hover:bg-amber-300 text-stone-900 dark:text-stone-950 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-[1px] active:translate-y-[1px] transition-all disabled:opacity-50"
+                      className="min-h-11 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border-2 border-stone-900 dark:border-amber-700 bg-amber-300 dark:bg-amber-400 hover:bg-amber-400 dark:hover:bg-amber-300 text-stone-900 dark:text-stone-950 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-[1px] active:translate-y-[1px] transition-all disabled:opacity-50"
                     >
                       <Sparkle size={14} weight="fill" className={isSeeding ? "animate-spin" : "text-amber-700 dark:text-amber-900"} />
                       <span>{isSeeding ? "Loading Starter Staples..." : "Load Starter Ingredients (Staples)"}</span>
@@ -224,7 +224,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
                   <button
                     type="button"
                     onClick={onOpenAddSupply}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-stone-900 dark:text-stone-100 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-[1px] active:translate-y-[1px] transition-all"
+                    className="min-h-11 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-stone-900 dark:text-stone-100 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-[1px] active:translate-y-[1px] transition-all"
                   >
                     <Plus size={14} weight="bold" />
                     <span>+ Add Manually</span>
@@ -235,7 +235,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
               <div className="text-center py-10 px-4 bg-white dark:bg-stone-900/60 rounded-2xl border-2 border-dashed border-stone-300 dark:border-stone-700 space-y-2">
                 <p className="text-sm font-bold text-stone-700 dark:text-stone-300">No items found matching your filters.</p>
                 <div className="flex items-center justify-center gap-2 pt-2">
-                  <button onClick={onOpenAddSupply} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-amber-700 bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm">
+                  <button onClick={onOpenAddSupply} className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-amber-700 bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm">
                     <Plus size={14} weight="bold" />
                     <span>Add New Item</span>
                   </button>
@@ -245,7 +245,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
               filteredItems.map((item) => (
                 <div
                   key={item.id}
-                  className={`flex items-center justify-between p-3 rounded-2xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-sm transition-all gap-3 ${item.available ? "bg-white dark:bg-stone-800/90" : "bg-stone-100/80 dark:bg-stone-900/50 opacity-85"}`}
+                  className={`flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 rounded-2xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-sm transition-all gap-3 ${item.available ? "bg-white dark:bg-stone-800/90" : "bg-stone-100/80 dark:bg-stone-900/50 opacity-85"}`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className={`w-8 h-8 rounded-xl border-2 border-stone-900 dark:border-stone-700 flex items-center justify-center shrink-0 ${item.kind === "ready_meal" ? "bg-amber-200 dark:bg-amber-950/70 text-stone-900 dark:text-amber-300" : item.role === "Protein" ? "bg-rose-200 dark:bg-rose-950/70 text-stone-900 dark:text-rose-300" : item.role === "Supplementary" ? "bg-emerald-200 dark:bg-emerald-950/70 text-stone-900 dark:text-emerald-300" : "bg-orange-200 dark:bg-orange-950/70 text-stone-900 dark:text-orange-300"}`}>
@@ -253,25 +253,25 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-xs sm:text-sm font-black text-stone-900 dark:text-stone-100 truncate ${!item.available ? "line-through text-stone-500 dark:text-stone-500" : ""}`}>
+                        <span className={`text-sm font-black text-stone-900 dark:text-stone-100 break-words ${!item.available ? "line-through text-stone-500 dark:text-stone-500" : ""}`}>
                           {item.name}
                         </span>
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border border-stone-900 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                        <span className="text-xs font-black uppercase px-2 py-0.5 rounded-md border border-stone-900 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                           {item.role || (item.kind === "ready_meal" ? "Ready" : "Staple")}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium truncate">{item.mealTypes.join(" • ")}</span>
+                        <span className="text-xs text-stone-500 dark:text-stone-400 font-medium truncate">{item.mealTypes.join(" • ")}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => handleToggle(item)}
                       aria-label={`Mark ${item.name} as ${item.available ? "out of stock" : "in stock"}`}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-[1px] active:translate-y-[1px] ${
+                      className={`min-h-11 flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-[1px] active:translate-y-[1px] ${
                         item.available ? "bg-emerald-300 dark:bg-emerald-900/60 hover:bg-emerald-400 dark:hover:bg-emerald-800 text-stone-900 dark:text-emerald-200" : "bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-400"
                       }`}
                     >
@@ -282,7 +282,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
                         type="button"
                         onClick={() => setEditingItem(item)}
                         aria-label={`Edit ${item.name}`}
-                        className="p-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 active:translate-x-[1px] active:translate-y-[1px] transition-all shadow-brutal-xs dark:shadow-brutal-dark-sm shrink-0"
+                        className="inline-flex items-center justify-center min-h-11 min-w-11 p-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 active:translate-x-[1px] active:translate-y-[1px] transition-all shadow-brutal-xs dark:shadow-brutal-dark-sm shrink-0"
                         title="Edit staple / meal"
                       >
                         <PencilSimple size={15} weight="bold" />
@@ -292,7 +292,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
                       type="button"
                       onClick={() => handleDelete(item)}
                       aria-label={`Remove ${item.name} from kitchen`}
-                      className="p-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-stone-600 dark:text-stone-400 hover:text-rose-700 dark:hover:text-rose-300 active:translate-x-[1px] active:translate-y-[1px] transition-all shadow-brutal-xs dark:shadow-brutal-dark-sm shrink-0"
+                      className="inline-flex items-center justify-center min-h-11 min-w-11 p-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-stone-600 dark:text-stone-400 hover:text-rose-700 dark:hover:text-rose-300 active:translate-x-[1px] active:translate-y-[1px] transition-all shadow-brutal-xs dark:shadow-brutal-dark-sm shrink-0"
                     >
                       <TrashSimple size={15} weight="bold" />
                     </button>
@@ -308,7 +308,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
               <button
                 type="button"
                 onClick={() => { onClose(); onOpenAddSupply(); }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-amber-700 bg-amber-300 dark:bg-amber-400 hover:bg-amber-400 dark:hover:bg-amber-300 text-stone-900 dark:text-stone-950 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-[1px] active:translate-y-[1px] transition-all"
+                className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-amber-700 bg-amber-300 dark:bg-amber-400 hover:bg-amber-400 dark:hover:bg-amber-300 text-stone-900 dark:text-stone-950 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-[1px] active:translate-y-[1px] transition-all"
               >
                 <Plus size={14} weight="bold" />
                 <span>+ Add Item</span>
@@ -317,7 +317,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
                 <button
                   type="button"
                   onClick={() => { onClose(); onOpenFoodIdeas(); }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-900 dark:text-stone-100 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-[1px] active:translate-y-[1px] transition-all"
+                  className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-900 dark:text-stone-100 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-[1px] active:translate-y-[1px] transition-all"
                 >
                   <Sparkle size={13} weight="fill" className="text-amber-600 dark:text-amber-400" />
                   <span>Food Ideas</span>
@@ -327,7 +327,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-950 bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-950 text-xs font-black hover:bg-stone-800 dark:hover:bg-amber-300 transition-all shadow-brutal-xs dark:shadow-brutal-dark-sm"
+              className="inline-flex items-center justify-center min-h-11 px-3.5 py-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-950 bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-950 text-xs font-black hover:bg-stone-800 dark:hover:bg-amber-300 transition-all shadow-brutal-xs dark:shadow-brutal-dark-sm"
             >
               Done
             </button>

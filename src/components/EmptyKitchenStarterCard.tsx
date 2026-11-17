@@ -49,7 +49,7 @@ export const EmptyKitchenStarterCard: React.FC<EmptyKitchenStarterCardProps> = (
             loading verified Nigerian staples, or start completely fresh by adding custom items.
           </p>
 
-          <div className="flex items-center gap-2 flex-wrap pt-1 text-[11px] font-bold text-stone-700 dark:text-stone-300">
+          <div className="flex items-center gap-2 flex-wrap pt-1 text-xs font-bold text-stone-700 dark:text-stone-300">
             <span className="bg-white/80 dark:bg-stone-800 border border-stone-900/30 dark:border-stone-700 px-2.5 py-1 rounded-lg">
               🌾 Jollof &amp; White Rice
             </span>
@@ -71,7 +71,7 @@ export const EmptyKitchenStarterCard: React.FC<EmptyKitchenStarterCardProps> = (
             type="button"
             onClick={handleSeed}
             disabled={isSeeding}
-            className="inline-flex items-center justify-center gap-2 text-sm font-black px-6 py-3.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 dark:bg-emerald-500 dark:hover:bg-emerald-400 active:bg-emerald-500 text-stone-900 dark:text-stone-950 border-2 border-stone-900 dark:border-emerald-600/60 shadow-brutal dark:shadow-brutal-dark active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all disabled:opacity-75 disabled:cursor-wait"
+            className="min-h-11 inline-flex items-center justify-center gap-2 text-sm font-black px-6 py-3.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 dark:bg-emerald-500 dark:hover:bg-emerald-400 active:bg-emerald-500 text-stone-900 dark:text-stone-950 border-2 border-stone-900 dark:border-emerald-600/60 shadow-brutal dark:shadow-brutal-dark active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all disabled:opacity-75 disabled:cursor-wait"
           >
             <MagicWand size={18} weight="bold" className={isSeeding ? "animate-spin" : ""} />
             <span>{isSeeding ? "Stocking Pantry..." : "Load Starter Staples"}</span>
@@ -81,7 +81,7 @@ export const EmptyKitchenStarterCard: React.FC<EmptyKitchenStarterCardProps> = (
             type="button"
             onClick={onOpenAddSupply}
             disabled={isSeeding}
-            className="inline-flex items-center justify-center gap-2 text-sm font-bold px-6 py-3.5 rounded-2xl bg-white hover:bg-stone-50 dark:bg-stone-800 dark:hover:bg-stone-700 active:bg-stone-100 text-stone-900 dark:text-stone-100 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-xs active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all"
+            className="min-h-11 inline-flex items-center justify-center gap-2 text-sm font-bold px-6 py-3.5 rounded-2xl bg-white hover:bg-stone-50 dark:bg-stone-800 dark:hover:bg-stone-700 active:bg-stone-100 text-stone-900 dark:text-stone-100 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-xs active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all"
           >
             <Plus size={16} weight="bold" />
             <span>Add Custom Items</span>

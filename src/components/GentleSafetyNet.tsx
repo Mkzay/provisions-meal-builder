@@ -6,10 +6,8 @@ import {
   Check,
   CookingPot,
   Cookie,
-  Egg,
   Heart,
   PlusCircle,
-  Sparkle,
 } from "@/components/icons";
 import { Ingredient } from "@/lib/types";
 import React, { useState } from "react";
@@ -22,7 +20,6 @@ interface GentleSafetyNetProps {
 
 export const GentleSafetyNet: React.FC<GentleSafetyNetProps> = ({
   onQuickAddStaples,
-  onOpenSettings,
   owner,
 }) => {
   const [showStaplesDrawer, setShowStaplesDrawer] = useState(false);
@@ -131,7 +128,7 @@ export const GentleSafetyNet: React.FC<GentleSafetyNetProps> = ({
         <div className="pt-2 flex items-center justify-center">
           <button
             onClick={() => setShowStaplesDrawer(true)}
-            className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-400 hover:bg-emerald-300 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-stone-900 dark:text-stone-950 font-black text-xs sm:text-sm transition-all border-2 border-stone-900 dark:border-emerald-600/60 shadow-brutal dark:shadow-brutal-dark active:translate-x-[2px] active:translate-y-[2px] active:shadow-none flex items-center justify-center gap-2"
+            className="min-h-11 w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-400 hover:bg-emerald-300 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-stone-900 dark:text-stone-950 font-black text-xs sm:text-sm transition-all border-2 border-stone-900 dark:border-emerald-600/60 shadow-brutal dark:shadow-brutal-dark active:translate-x-[2px] active:translate-y-[2px] active:shadow-none flex items-center justify-center gap-2"
           >
             <PlusCircle size={18} weight="bold" />
             <span>Quick-Tap Pantry Staples (10s)</span>
@@ -162,7 +159,7 @@ export const GentleSafetyNet: React.FC<GentleSafetyNetProps> = ({
                     {item.icon}
                   </div>
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border border-stone-900 ${item.badgeBg}`}
+                    className={`px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider border border-stone-900 ${item.badgeBg}`}
                   >
                     {item.time}
                   </span>

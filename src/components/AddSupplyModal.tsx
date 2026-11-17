@@ -10,7 +10,7 @@ import {
 } from "@/components/icons";
 import { ClassifiedBulkItem, inferIngredientRole } from "@/lib/culinary-classifier";
 import { AddSupplyInput, IngredientRole, MealType } from "@/lib/types";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { AddSupplyBulkTab } from "./AddSupplyBulkTab";
 import { AddSupplyFooter } from "./AddSupplyFooter";
 import { AddSupplySingleTab } from "./AddSupplySingleTab";
@@ -48,13 +48,13 @@ export const AddSupplyModal: React.FC<AddSupplyModalProps> = ({
 
   const nameInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync bulkText with classifiedItems, preserving manual role overrides
-  useEffect(() => {
-    const rawNames = bulkText
+  // Keep the classified list in step with the text, preserving manual role overrides.
+  const updateBulkText = (text: string) => {
+    setBulkText(text);
+    const rawNames = text
       .split(/[\n,]+/)
       .map((s) => s.trim())
       .filter((s) => s.length > 0);
-
     setClassifiedItems((prev) => {
       const prevMap = new Map(prev.map((it) => [it.name.toLowerCase(), it.role]));
       return rawNames.map((itemName, idx) => ({
@@ -63,7 +63,7 @@ export const AddSupplyModal: React.FC<AddSupplyModalProps> = ({
         role: prevMap.get(itemName.toLowerCase()) || inferIngredientRole(itemName),
       }));
     });
-  }, [bulkText]);
+  };
 
   const handleUpdateRole = (id: string, newRole: IngredientRole) => {
     setClassifiedItems((prev) =>
@@ -80,7 +80,7 @@ export const AddSupplyModal: React.FC<AddSupplyModalProps> = ({
       .map((s) => s.trim())
       .filter((s) => s.length > 0 && s.toLowerCase() !== itemToRemove.name.toLowerCase())
       .join("\n");
-    setBulkText(updated);
+    updateBulkText(updated);
   };
 
   const toggleMealType = (mt: MealType) => {
@@ -211,7 +211,7 @@ export const AddSupplyModal: React.FC<AddSupplyModalProps> = ({
                         onClose();
                         onOpenFoodIdeas();
                       }}
-                      className="text-amber-800 dark:text-amber-400 font-bold underline hover:text-amber-900 dark:hover:text-amber-300 transition-colors"
+                      className="inline-flex items-center justify-center min-h-11 text-amber-800 dark:text-amber-400 font-bold underline hover:text-amber-900 dark:hover:text-amber-300 transition-colors"
                     >
                       Browse Ideas →
                     </button>
@@ -222,7 +222,7 @@ export const AddSupplyModal: React.FC<AddSupplyModalProps> = ({
             <button
               onClick={onClose}
               aria-label="Close restock modal"
-              className="p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all shrink-0"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all shrink-0"
             >
               <X size={18} weight="bold" />
             </button>
@@ -236,7 +236,7 @@ export const AddSupplyModal: React.FC<AddSupplyModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setTabMode("single")}
-                  className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl font-black text-xs transition-all ${
+                  className={`min-h-11 flex items-center justify-center gap-2 py-2 px-3 rounded-xl font-black text-xs transition-all ${
                     tabMode === "single"
                       ? "bg-white dark:bg-amber-400 text-stone-900 dark:text-stone-950 border-2 border-stone-900 dark:border-stone-950 shadow-brutal-sm dark:shadow-brutal-dark-sm"
                       : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
@@ -248,7 +248,7 @@ export const AddSupplyModal: React.FC<AddSupplyModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setTabMode("bulk")}
-                  className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl font-black text-xs transition-all ${
+                  className={`min-h-11 flex items-center justify-center gap-2 py-2 px-3 rounded-xl font-black text-xs transition-all ${
                     tabMode === "bulk"
                       ? "bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950 border-2 border-stone-900 dark:border-stone-950 shadow-brutal-sm dark:shadow-brutal-dark-sm"
                       : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
@@ -264,7 +264,7 @@ export const AddSupplyModal: React.FC<AddSupplyModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setKind("ingredient")}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl font-bold text-xs transition-all whitespace-nowrap min-h-[42px] ${
+                  className={`min-h-11 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl font-bold text-xs transition-all whitespace-nowrap min-h-[42px] ${
                     kind === "ingredient"
                       ? "bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm"
                       : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
@@ -276,7 +276,7 @@ export const AddSupplyModal: React.FC<AddSupplyModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setKind("ready_meal")}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl font-bold text-xs transition-all whitespace-nowrap min-h-[42px] ${
+                  className={`min-h-11 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl font-bold text-xs transition-all whitespace-nowrap min-h-[42px] ${
                     kind === "ready_meal"
                       ? "bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm"
                       : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
@@ -302,7 +302,7 @@ export const AddSupplyModal: React.FC<AddSupplyModalProps> = ({
               ) : (
                 <AddSupplyBulkTab
                   bulkText={bulkText}
-                  setBulkText={setBulkText}
+                  setBulkText={updateBulkText}
                   items={classifiedItems}
                   onUpdateRole={handleUpdateRole}
                   onRemoveItem={handleRemoveBulkItem}

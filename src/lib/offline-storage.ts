@@ -4,6 +4,7 @@ import {
   KitchenCatalogue,
   LeftoverDecision,
   MealLogEntry,
+  MealRating,
   ReadyMeal,
 } from "./types";
 
@@ -15,9 +16,16 @@ function getCatalogueKey(owner?: string): string {
 const OFFLINE_OUTBOX_KEY = "provisions_offline_outbox_v1";
 export type OfflineMutation = {
   type: string;
-  payload: MealLogEntry | LeftoverDecision | AddSupplyInput;
+  payload: MealLogEntry | LeftoverDecision | AddSupplyInput | Record<string, unknown>;
   timestamp: number;
+  /** Lets a later action (a rating) find this entry while it is still waiting. */
+  id?: string;
+  /** Edits and deletes say how to replay; entries without these are POSTs (the original format). */
+  method?: "POST" | "PATCH" | "DELETE";
+  url?: string;
 };
+
+export type QueueOptions = { method?: "POST" | "PATCH" | "DELETE"; url?: string };
 
 export function loadCachedCatalogue(owner?: string): KitchenCatalogue {
   if (typeof window === "undefined") {
@@ -44,19 +52,45 @@ export function saveCachedCatalogue(catalogue: KitchenCatalogue, owner?: string)
   }
 }
 
+/** Saves a change to send later. Returns the queued entry's id, or undefined if storage failed. */
 export function queueOfflineMutation(
   type: "log" | "leftovers" | "supplies",
-  payload: MealLogEntry | LeftoverDecision | AddSupplyInput
-): void {
-  if (typeof window === "undefined") return;
+  payload: OfflineMutation["payload"],
+  options: QueueOptions = {}
+): string | undefined {
+  if (typeof window === "undefined") return undefined;
   try {
     const outboxRaw = localStorage.getItem(OFFLINE_OUTBOX_KEY);
-    const outbox = outboxRaw ? JSON.parse(outboxRaw) : [];
-    outbox.push({ type, payload, timestamp: Date.now() });
+    const outbox: OfflineMutation[] = outboxRaw ? JSON.parse(outboxRaw) : [];
+    const id = `q-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    outbox.push({ type, payload, timestamp: Date.now(), id, ...options });
     localStorage.setItem(OFFLINE_OUTBOX_KEY, JSON.stringify(outbox));
+    return id;
   } catch (e) {
     console.error("Failed to queue offline mutation:", e);
+    return undefined;
   }
+}
+
+/**
+ * Adds a rating to a meal log that is still waiting to be sent, so both reach the
+ * server together. Returns false if that entry has already gone (or never queued).
+ */
+export function attachRatingToQueuedLog(queuedId: string, rating: MealRating): boolean {
+  const outbox = getOfflineOutbox();
+  const entry = outbox.find((e) => e.id === queuedId && e.type === "log" && (e.method ?? "POST") === "POST");
+  if (!entry) return false;
+  entry.payload = { ...(entry.payload as MealLogEntry), rating };
+  saveOfflineOutbox(outbox);
+  return true;
+}
+
+/** Where and how a queued entry is sent. Older entries (no method or url) are POSTs by type. */
+export function replayTarget(entry: OfflineMutation): { url: string; method: "POST" | "PATCH" | "DELETE"; body?: unknown } {
+  const method = entry.method ?? "POST";
+  const url =
+    entry.url ?? (entry.type === "log" ? "/api/notion/log" : entry.type === "leftovers" ? "/api/notion/leftovers" : "/api/notion/supplies");
+  return { url, method, body: method === "DELETE" ? undefined : entry.payload };
 }
 
 export function getOfflineOutbox(): OfflineMutation[] {

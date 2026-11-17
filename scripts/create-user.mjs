@@ -42,7 +42,7 @@ function getDatabaseUrl() {
     }
   }
 
-  for (const [key, value] of Object.entries(process.env)) {
+  for (const value of Object.values(process.env)) {
     if (!value) continue;
     if (value.startsWith("postgres://") || value.startsWith("postgresql://")) {
       return value;

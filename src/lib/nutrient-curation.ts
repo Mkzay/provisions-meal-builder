@@ -48,7 +48,6 @@ export function calculateFeedbackScore(
 
   let liked = 0;
   let disliked = 0;
-  let neutral = 0;
 
   for (const r of history) {
     const rBase = normalizeFoodName(r.baseName);
@@ -85,7 +84,6 @@ export function calculateFeedbackScore(
 
     if (r.rating === "Liked") liked++;
     else if (r.rating === "Disliked") disliked++;
-    else if (r.rating === "Neutral") neutral++;
   }
 
   if (liked === 0 && disliked === 0) return 0;

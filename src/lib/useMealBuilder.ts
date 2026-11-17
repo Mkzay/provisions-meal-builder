@@ -1,5 +1,5 @@
 import { getDefaultMealTypeByHour, getAvailableMains, getAvailableReadyMeals } from "./flow-logic";
-import { applyOptimisticLeftover, getOfflineOutbox, loadCachedCatalogue, queueOfflineMutation, replayOfflineMutations, saveCachedCatalogue, saveOfflineOutbox } from "./offline-storage";
+import { applyOptimisticLeftover, attachRatingToQueuedLog, getOfflineOutbox, loadCachedCatalogue, queueOfflineMutation, replayOfflineMutations, replayTarget, saveCachedCatalogue, saveOfflineOutbox } from "./offline-storage";
 import { findBestPairings } from "./pairings";
 import { suggestNutrientAwareCombo } from "./nutrient-curation";
 import { getClientProfileCached } from "./profile-storage";
@@ -12,8 +12,9 @@ import { useEffect, useState } from "react";
 export type FlowStep = "meal_type" | "ready_meal" | "mode_select" | "manual_pick" | "pairing" | "confirm";
 
 export function useMealBuilder(owner: string = "User", nutrientPriorities?: NutrientTag[], savedRecipes?: SavedRecipe[]) {
-  const [catalogue, setCatalogue] = useState<KitchenCatalogue>(EMPTY_CATALOGUE);
-  const [isClientReady, setIsClientReady] = useState(false), [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [catalogue, setCatalogue] = useState<KitchenCatalogue>(() => (typeof window === "undefined" ? EMPTY_CATALOGUE : loadCachedCatalogue(owner)));
+  const isClientReady = typeof window !== "undefined";
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false), [isAddSupplyOpen, setIsAddSupplyOpen] = useState(false);
   const [mealType, setMealType] = useState<MealType>(() => getDefaultMealTypeByHour(new Date().getHours(), getClientProfileCached(owner)?.mealsPerDay));
   const [currentStep, setCurrentStep] = useState<FlowStep>("meal_type"), [selectedSource, setSelectedSource] = useState<MealSource>("Built");
@@ -24,12 +25,10 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
   const [isLeftoverModalOpen, setIsLeftoverModalOpen] = useState(false), [isLogging, setIsLogging] = useState(false);
   const [ratedHistory, setRatedHistory] = useState<RatedMealRecord[]>([]);
   const [activeLogId, setActiveLogId] = useState<string | undefined>(), [isRatingCardOpen, setIsRatingCardOpen] = useState(false);
+  // Set when the meal was saved on this device only; a rating then rides along with it.
+  const [queuedLogId, setQueuedLogId] = useState<string | undefined>();
 
   useEffect(() => {
-    const cached = loadCachedCatalogue(owner);
-    setCatalogue(cached);
-    setIsClientReady(true);
-
     fetch("/api/notion/catalogue")
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((fresh) => { if (fresh) { setCatalogue(fresh); saveCachedCatalogue(fresh, owner); } })
@@ -44,8 +43,8 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
   useEffect(() => {
     const replay = async () => {
       const remaining = await replayOfflineMutations(getOfflineOutbox(), async (entry) => {
-        const endpoint = entry.type === "log" ? "/api/notion/log" : entry.type === "leftovers" ? "/api/notion/leftovers" : "/api/notion/supplies";
-        const result = await sendJson(endpoint, "POST", entry.payload);
+        const target = replayTarget(entry);
+        const result = await sendJson(target.url, target.method, target.body);
         if (result.ok) return true;
         if (canRetryLater(result.reason) || result.reason === "auth") return false;
         // The server will never accept this one. Drop it so it cannot block the queue, and say so.
@@ -118,18 +117,20 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
 
   const handleBypassReadyMeal = () => setCurrentStep("mode_select");
 
-  const handleSuggestForMe = () => {
-    if (availableMains.length === 0) return;
+  /** Picks a plate for the given meal type and opens it. Returns false when nothing fits. */
+  const suggestFor = (type: MealType): boolean => {
+    const mains = getAvailableMains(catalogue.ingredients, type);
+    if (mains.length === 0) return false;
     const activePriorities = nutrientPriorities || getClientProfileCached(owner)?.nutrientPriorities;
     const combo = suggestNutrientAwareCombo({
-      availableMains,
+      availableMains: mains,
       allIngredients: catalogue.ingredients,
-      mealType,
+      mealType: type,
       nutrientPriorities: activePriorities,
       ratedHistory,
       savedRecipes,
     });
-    if (!combo) return;
+    if (!combo) return false;
 
     setSelectedMain(combo.main);
     setPairingResult(combo.pairings);
@@ -139,6 +140,24 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     setSelectedSource("Built");
     setSelectedReadyMeal(undefined);
     setCurrentStep("pairing");
+    return true;
+  };
+
+  const handleSuggestForMe = () => {
+    suggestFor(mealType);
+  };
+
+  /**
+   * One tap from the home screen. Ready food comes first, as everywhere else in the app;
+   * otherwise it goes straight to a suggested plate, skipping the two choice screens.
+   */
+  const handleDecideForMe = (type: MealType) => {
+    setMealType(type);
+    if (getAvailableReadyMeals(catalogue.readyMeals, type).length > 0) {
+      setCurrentStep("ready_meal");
+      return;
+    }
+    if (!suggestFor(type)) setCurrentStep("mode_select");
   };
 
   const handleCookSavedRecipe = (recipe: SavedRecipe) => {
@@ -227,11 +246,12 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
 
     // A new meal must not inherit the last meal's log id (ratings attach to it).
     setActiveLogId(undefined);
+    setQueuedLogId(undefined);
     const result = await sendJson<{ id?: string }>("/api/notion/log", "POST", entry);
     if (result.ok) {
       if (result.data?.id) setActiveLogId(result.data.id);
     } else if (canRetryLater(result.reason)) {
-      queueOfflineMutation("log", entry);
+      setQueuedLogId(queueOfflineMutation("log", entry));
       showToast({ message: SAVED_ON_DEVICE_MESSAGE });
     } else {
       showToast({ tone: "error", message: `This meal wasn't added to your log. ${describeFailure(result.reason)}` });
@@ -396,7 +416,7 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     setIsRatingCardOpen(false);
     handleResetToHome();
 
-    if (!activeLogId) return;
+    if (!activeLogId && !queuedLogId) return;
 
     if (selectedMain && selectedSource === "Built") {
       setRatedHistory((prev) => [
@@ -405,8 +425,22 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
       ]);
     }
 
-    const result = await sendJson("/api/notion/log", "PATCH", { id: activeLogId, rating });
-    if (!result.ok) showToast({ tone: "error", message: `Your rating wasn't saved. ${describeFailure(result.reason)}` });
+    if (!activeLogId) {
+      // The meal itself is still waiting on this device: send the rating with it.
+      if (queuedLogId && attachRatingToQueuedLog(queuedLogId, rating)) showToast({ message: SAVED_ON_DEVICE_MESSAGE });
+      else showToast({ tone: "error", message: "Your rating wasn't saved. The meal it belongs to has already synced." });
+      return;
+    }
+
+    const body = { id: activeLogId, rating };
+    const result = await sendJson("/api/notion/log", "PATCH", body);
+    if (result.ok) return;
+    if (canRetryLater(result.reason)) {
+      queueOfflineMutation("log", body, { method: "PATCH", url: "/api/notion/log" });
+      showToast({ message: SAVED_ON_DEVICE_MESSAGE });
+      return;
+    }
+    showToast({ tone: "error", message: `Your rating wasn't saved. ${describeFailure(result.reason)}` });
   };
 
   const handleSkipRating = () => {
@@ -428,8 +462,15 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     setCatalogue(nextCatalogue);
     saveCachedCatalogue(nextCatalogue, owner);
 
-    const result = await sendJson("/api/notion/supplies", "PATCH", { id, ...updates });
+    const body = { id, ...updates };
+    const result = await sendJson("/api/notion/supplies", "PATCH", body);
     if (result.ok || !previous) return;
+    if (canRetryLater(result.reason)) {
+      // Keep the change on screen and send it when the connection is back.
+      queueOfflineMutation("supplies", body, { method: "PATCH", url: "/api/notion/supplies" });
+      showToast({ message: SAVED_ON_DEVICE_MESSAGE });
+      return;
+    }
     // The change did not reach the server, so show what the server still has.
     setCatalogue((prev) => {
       const reverted = {
@@ -481,8 +522,14 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
       onExpire: () => {
         const q = new URLSearchParams({ id });
         if (name) q.set("name", name);
-        void sendJson(`/api/notion/supplies?${q.toString()}`, "DELETE", undefined, { keepalive: true }).then((result) => {
+        const url = `/api/notion/supplies?${q.toString()}`;
+        void sendJson(url, "DELETE", undefined, { keepalive: true }).then((result) => {
           if (result.ok) return;
+          if (canRetryLater(result.reason)) {
+            queueOfflineMutation("supplies", {}, { method: "DELETE", url });
+            showToast({ message: SAVED_ON_DEVICE_MESSAGE });
+            return;
+          }
           putBack();
           showToast({ tone: "error", message: `${label} wasn't removed, so it's back in your kitchen. ${describeFailure(result.reason)}` });
         });
@@ -496,7 +543,7 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     selectedSupplementaries, setSelectedSupplementaries, pairingResult, isLeftoverModalOpen, setIsLeftoverModalOpen, isLogging,
     availableReadyMeals, availableMains, totalAvailableInMealType, handleRefreshCatalogue, handleSeedStarterIngredients,
     handleResetSeedData: handleSeedStarterIngredients, handleResetToHome,
-    handleSelectMealType, handleSelectReadyMeal, handleBypassReadyMeal, handleSuggestForMe, handleManualPickMode, handleSelectMain,
+    handleSelectMealType, handleSelectReadyMeal, handleBypassReadyMeal, handleSuggestForMe, handleDecideForMe, handleManualPickMode, handleSelectMain,
     handleConfirmCombo, handleConfirmAndLog, handleSubmitLeftoverDecision, handleQuickAddStaples, handleAddSupply, handleAddBulkSupplies,
     handleToggleAvailability, handleUpdateSupply, handleDeleteSupply, handleCookSavedRecipe, isRatingCardOpen, setIsRatingCardOpen, activeLogId, handleRateMeal, handleSkipRating, ratedHistory,
   };

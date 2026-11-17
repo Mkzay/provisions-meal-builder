@@ -69,7 +69,7 @@ export const LandingFeatures: React.FC = () => {
                   <span className="text-xs font-black text-stone-900 dark:text-stone-100 block leading-tight">
                     {bp.name}
                   </span>
-                  <span className="text-[10px] font-bold text-stone-500 dark:text-stone-400 block mt-1 uppercase">
+                  <span className="text-xs font-bold text-stone-500 dark:text-stone-400 block mt-1 uppercase">
                     {bp.type}
                   </span>
                 </div>
@@ -197,7 +197,7 @@ export const LandingFeatures: React.FC = () => {
                     <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase">Saved Recipe</span>
                     <h4 className="font-display font-black text-lg text-stone-950 dark:text-stone-100">Auntie Lola&apos;s Party Rice</h4>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-800 dark:border-emerald-600 text-[10px] font-black uppercase">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-800 dark:border-emerald-600 text-xs font-black uppercase">
                     All In Stock
                   </span>
                 </div>

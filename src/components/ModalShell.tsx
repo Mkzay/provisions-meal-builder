@@ -58,9 +58,14 @@ function unlockScroll() {
   document.body.style.paddingRight = savedPaddingRight;
 }
 
-function visibleFocusable(panel: HTMLElement): HTMLElement[] {
-  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.getClientRects().length > 0);
+function visibleFocusable(root: Element | null): HTMLElement[] {
+  if (!root) return [];
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.getClientRects().length > 0);
 }
+
+// Toasts render outside every dialog. Their buttons (Undo) join the Tab cycle so a
+// keyboard user can still reach them while a dialog is open.
+const TOAST_REGION = "[data-toast-region]";
 
 export const DISMISS_DRAG_DISTANCE = 110;
 export const DISMISS_DRAG_VELOCITY = 600;
@@ -108,22 +113,18 @@ export const ModalShell: React.FC<ModalShellProps> = ({
         return;
       }
       if (e.key !== "Tab" || !panelRef.current) return;
-      const items = visibleFocusable(panelRef.current);
+      const items = [...visibleFocusable(panelRef.current), ...visibleFocusable(document.querySelector(TOAST_REGION))];
       if (items.length === 0) {
         e.preventDefault();
         return;
       }
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement as HTMLElement | null;
-      const inside = !!active && panelRef.current.contains(active);
-      if (e.shiftKey && (!inside || active === first || active === panelRef.current)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (!inside || active === last)) {
-        e.preventDefault();
-        first.focus();
-      }
+      // Move focus ourselves on every Tab. The toast region is not next to the dialog
+      // in the page, so the browser's own Tab order would skip it or leave the dialog.
+      e.preventDefault();
+      const index = items.indexOf(document.activeElement as HTMLElement);
+      const step = e.shiftKey ? -1 : 1;
+      const next = index === -1 ? items[e.shiftKey ? items.length - 1 : 0] : items[(index + step + items.length) % items.length];
+      next.focus();
     };
     document.addEventListener("keydown", handleKeyDown);
 

@@ -29,7 +29,7 @@ export function getDatabaseUrl(): string | null {
   }
 
   // 3. Fallback: Any env var starting with postgres:// or postgresql://
-  for (const [key, value] of Object.entries(process.env)) {
+  for (const value of Object.values(process.env)) {
     if (!value) continue;
     if (value.startsWith("postgres://") || value.startsWith("postgresql://")) {
       return value;

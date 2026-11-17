@@ -2,7 +2,7 @@
 
 import { ModalShell } from "@/components/ModalShell";
 import { LeftoverDecision, MealSource, MealType } from "@/lib/types";
-import { Check, CheckCircle, Package, Sparkle, X, XCircle } from "@/components/icons";
+import { Check, CheckCircle, Package, Sparkle, XCircle } from "@/components/icons";
 import React, { useState } from "react";
 
 interface LeftoverModalProps {
@@ -139,21 +139,21 @@ export const LeftoverModal: React.FC<LeftoverModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-extrabold text-ink dark:text-stone-200 uppercase tracking-wider">
+                <label htmlFor="leftover-meal-title" className="text-xs font-extrabold text-ink dark:text-stone-200 uppercase tracking-wider">
                   Meal Title
                 </label>
-                <input
+                <input id="leftover-meal-title"
                   type="text"
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
                   placeholder={defaultNewName}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-ink dark:border-stone-700 bg-white dark:bg-stone-800 text-ink dark:text-stone-100 text-sm font-bold placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-ink dark:focus:ring-stone-600 shadow-brutal-sm dark:shadow-brutal-dark-sm"
+                  className="min-h-11 w-full px-4 py-3 rounded-xl border-2 border-ink dark:border-stone-700 bg-white dark:bg-stone-800 text-ink dark:text-stone-100 text-sm font-bold placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-ink dark:focus:ring-stone-600 shadow-brutal-sm dark:shadow-brutal-dark-sm"
                 />
               </div>
 
               <button
                 onClick={handleSaveBuiltLeftovers}
-                className="w-full py-3.5 px-4 rounded-xl border-2 border-ink dark:border-emerald-600/60 bg-emerald-300 hover:bg-emerald-400 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-ink dark:text-stone-950 font-extrabold text-sm transition-all shadow-brutal dark:shadow-brutal-dark hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 flex items-center justify-center gap-2"
+                className="min-h-11 w-full py-3.5 px-4 rounded-xl border-2 border-ink dark:border-emerald-600/60 bg-emerald-300 hover:bg-emerald-400 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-ink dark:text-stone-950 font-extrabold text-sm transition-all shadow-brutal dark:shadow-brutal-dark hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 flex items-center justify-center gap-2"
               >
                 <span>Save to Ready Meals</span>
                 <Check size={18} weight="bold" />
@@ -180,7 +180,7 @@ export const LeftoverModal: React.FC<LeftoverModalProps> = ({
 
               <button
                 onClick={onClose}
-                className="w-full py-3.5 px-5 rounded-2xl border-2 border-ink dark:border-stone-700 bg-saffron-300 hover:bg-saffron-400 dark:bg-amber-400 dark:hover:bg-amber-300 text-ink dark:text-stone-950 font-extrabold text-sm transition-all shadow-brutal dark:shadow-brutal-dark hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5"
+                className="min-h-11 w-full py-3.5 px-5 rounded-2xl border-2 border-ink dark:border-stone-700 bg-saffron-300 hover:bg-saffron-400 dark:bg-amber-400 dark:hover:bg-amber-300 text-ink dark:text-stone-950 font-extrabold text-sm transition-all shadow-brutal dark:shadow-brutal-dark hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5"
               >
                 Done
               </button>

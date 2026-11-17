@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import defaultTheme from "tailwindcss/defaultTheme";
 
 const config: Config = {
   darkMode: "class",
@@ -8,6 +9,11 @@ const config: Config = {
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
+    // xs is listed first so it sorts before sm in the generated CSS.
+    screens: {
+      xs: "475px",
+      ...defaultTheme.screens,
+    },
     extend: {
       colors: {
         background: "#FDFBF7",
@@ -75,19 +81,28 @@ const config: Config = {
         ink: "#1C1917",
       },
       fontFamily: {
-        display: ["Outfit", "system-ui", "sans-serif"],
-        serif: ["Newsreader", "Fraunces", "Georgia", "serif"],
-        sans: ["Plus Jakarta Sans", "Outfit", "-apple-system", "sans-serif"],
+        // Loaded with next/font in src/app/layout.tsx.
+        display: ["var(--font-outfit)", "system-ui", "sans-serif"],
+        serif: ["var(--font-fraunces)", "Georgia", "serif"],
+        sans: ["var(--font-jakarta)", "var(--font-outfit)", "-apple-system", "sans-serif"],
       },
       boxShadow: {
-        brutal: "4px 4px 0px #1C1917",
-        "brutal-sm": "2px 2px 0px #1C1917",
+        // Small soft shadows (Tailwind 4 names, used across the app).
+        "2xs": "0 1px 0 rgb(0 0 0 / 0.05)",
+        xs: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        // Hard "brutal" offsets, light theme then dark theme, smallest to largest.
+        "brutal-2xs": "1px 1px 0px #1C1917",
         "brutal-xs": "1.5px 1.5px 0px #1C1917",
-        "brutal-lg": "6px 6px 0px #1C1917",
+        "brutal-sm": "2px 2px 0px #1C1917",
+        "brutal-md": "3px 3px 0px #1C1917",
+        brutal: "4px 4px 0px #1C1917",
         "brutal-hover": "5px 5px 0px #1C1917",
+        "brutal-lg": "6px 6px 0px #1C1917",
         "brutal-pressed": "1px 1px 0px #1C1917",
-        "brutal-dark": "4px 4px 0px #000000",
+        "brutal-dark-xs": "1.5px 1.5px 0px #000000",
         "brutal-dark-sm": "2px 2px 0px #000000",
+        "brutal-dark": "4px 4px 0px #000000",
+        "brutal-dark-lg": "6px 6px 0px #000000",
         "brutal-white": "3px 3px 0px rgba(255, 255, 255, 0.2)",
         vibrant: "0 10px 30px -10px rgba(245, 158, 11, 0.15), 0 4px 12px -4px rgba(16, 185, 129, 0.12)",
         "vibrant-lg": "0 20px 40px -15px rgba(245, 158, 11, 0.22), 0 10px 20px -8px rgba(244, 63, 94, 0.15)",

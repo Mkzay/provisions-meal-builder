@@ -6,7 +6,6 @@ import {
   CheckCircle,
   CookingPot,
   Package,
-  Sparkle,
   User,
 } from "@/components/icons";
 import { AnimatePresence, motion } from "framer-motion";
@@ -44,13 +43,13 @@ export const MealMomentPreview: React.FC = () => {
               }`}
             >
               <span className="text-xl">{m.icon}</span>
-              <span className="text-[11px] leading-tight">{m.label}</span>
+              <span className="text-xs leading-tight">{m.label}</span>
             </motion.button>
           );
         })}
       </div>
       <div className="p-2.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-900/20 dark:border-stone-700 text-center">
-        <p className="text-[11px] font-semibold text-stone-700 dark:text-stone-300">
+        <p className="text-xs font-semibold text-stone-700 dark:text-stone-300">
           <span className="font-bold text-stone-900 dark:text-stone-100">{selected}:</span> {current.hint}
         </p>
       </div>
@@ -70,7 +69,7 @@ export const PantryPlatePreview: React.FC = () => {
 
   return (
     <div className="p-3 bg-white dark:bg-stone-800 rounded-2xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs space-y-2">
-      <div className="flex items-center justify-between pb-1.5 border-b border-stone-900/10 dark:border-stone-700 text-[10px] font-black uppercase text-stone-500 dark:text-stone-400">
+      <div className="flex items-center justify-between pb-1.5 border-b border-stone-900/10 dark:border-stone-700 text-xs font-black uppercase text-stone-500 dark:text-stone-400">
         <span>Tonight&apos;s Curated Plate</span>
         <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1 font-bold">
           <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse" />
@@ -84,12 +83,12 @@ export const PantryPlatePreview: React.FC = () => {
             className="flex items-center justify-between py-1.5 px-2.5 rounded-xl bg-stone-50 dark:bg-stone-900/80 border border-stone-900/15 dark:border-stone-700"
           >
             <div className="flex items-center gap-2">
-              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-950/60 border border-stone-900/30 dark:border-amber-700 text-stone-800 dark:text-amber-300">
+              <span className="text-xs font-black uppercase px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-950/60 border border-stone-900/30 dark:border-amber-700 text-stone-800 dark:text-amber-300">
                 {it.type}
               </span>
               <span className="text-xs font-black text-stone-900 dark:text-stone-100">{it.name}</span>
             </div>
-            <span className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center gap-0.5">
+            <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center gap-0.5">
               <CheckCircle size={12} weight="fill" />
               <span>{it.tag}</span>
             </span>
@@ -135,7 +134,7 @@ export const SwapDemoPreview: React.FC = () => {
             {current.icon}
           </div>
           <div>
-            <span className="text-[10px] uppercase font-bold text-stone-500 dark:text-stone-400 block">
+            <span className="text-xs uppercase font-bold text-stone-500 dark:text-stone-400 block">
               Tap Card to Swap
             </span>
             <AnimatePresence mode="wait">
@@ -151,12 +150,12 @@ export const SwapDemoPreview: React.FC = () => {
             </AnimatePresence>
           </div>
         </div>
-        <div className="flex items-center gap-1 text-[11px] font-black text-purple-900 dark:text-purple-300 bg-white dark:bg-stone-800 border border-stone-900 dark:border-stone-700 px-2.5 py-1 rounded-xl shadow-2xs group-hover:bg-purple-200 dark:group-hover:bg-purple-900/50 transition-colors">
+        <div className="flex items-center gap-1 text-xs font-black text-purple-900 dark:text-purple-300 bg-white dark:bg-stone-800 border border-stone-900 dark:border-stone-700 px-2.5 py-1 rounded-xl shadow-2xs group-hover:bg-purple-200 dark:group-hover:bg-purple-900/50 transition-colors">
           <ArrowClockwise size={13} weight="bold" />
           <span>Swap</span>
         </div>
       </motion.button>
-      <p className="text-[10px] text-center text-stone-500 dark:text-stone-400 font-bold">
+      <p className="text-xs text-center text-stone-500 dark:text-stone-400 font-bold">
         Tap the card above to cycle through proteins in real time
       </p>
     </div>
@@ -187,10 +186,10 @@ export const NavigationGuidePreview: React.FC = () => {
               <Icon size={15} weight="bold" className="text-stone-900 dark:text-stone-950" />
             </div>
             <div className="min-w-0">
-              <span className="text-[11px] font-black text-stone-900 dark:text-stone-100 block leading-tight">
+              <span className="text-xs font-black text-stone-900 dark:text-stone-100 block leading-tight">
                 {t.label}
               </span>
-              <span className="text-[9px] text-stone-600 dark:text-stone-400 font-medium leading-tight line-clamp-2">
+              <span className="text-xs text-stone-600 dark:text-stone-400 font-medium leading-tight line-clamp-2">
                 {t.desc}
               </span>
             </div>

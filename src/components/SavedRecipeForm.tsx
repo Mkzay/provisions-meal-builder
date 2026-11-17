@@ -131,18 +131,18 @@ export const SavedRecipeForm: React.FC<SavedRecipeFormProps> = ({
             placeholder={placeholder}
             value={newIngredientName}
             onChange={(e) => setNewIngredientName(e.target.value)}
-            className="flex-1 px-2.5 py-1 text-xs border border-stone-900 dark:border-stone-700 rounded-lg bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100"
+            className="min-h-11 flex-1 px-2.5 py-1 text-xs border border-stone-900 dark:border-stone-700 rounded-lg bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100"
           />
           <button
             type="button"
             disabled={isCreatingIngredient || !newIngredientName.trim()}
             onClick={handleInlineCreate}
-            className="px-3 py-1 bg-amber-300 dark:bg-amber-400 border border-stone-900 dark:border-amber-700 rounded-lg text-xs font-black text-stone-900 dark:text-stone-950 shadow-brutal-xs"
+            className="inline-flex items-center justify-center min-h-11 px-3 py-1 bg-amber-300 dark:bg-amber-400 border border-stone-900 dark:border-amber-700 rounded-lg text-xs font-black text-stone-900 dark:text-stone-950 shadow-brutal-xs"
           >
             {isCreatingIngredient ? "Adding..." : "Add"}
           </button>
         </div>
-        <label className="flex items-center gap-1.5 text-[11px] font-bold text-stone-700 dark:text-stone-300 cursor-pointer">
+        <label className="flex items-center gap-1.5 text-xs font-bold text-stone-700 dark:text-stone-300 cursor-pointer">
           <input
             type="checkbox"
             checked={newIngredientInStock}
@@ -158,30 +158,30 @@ export const SavedRecipeForm: React.FC<SavedRecipeFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-4 pt-1">
       <div>
-        <label className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-1">
+        <label htmlFor="recipe-name" className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-1">
           Recipe Name *
         </label>
-        <input
+        <input id="recipe-name"
           type="text"
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Auntie Lola's Fried Rice"
-          className="w-full px-3 py-2 text-sm font-semibold rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 focus:bg-white dark:focus:bg-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none shadow-brutal-xs dark:shadow-brutal-dark-sm"
+          className="min-h-11 w-full px-3 py-2 text-sm font-semibold rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 focus:bg-white dark:focus:bg-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none shadow-brutal-xs dark:shadow-brutal-dark-sm"
         />
       </div>
 
       <div>
-        <label className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-1.5">
+        <p id="recipe-meal-times" className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-1.5">
           Suitable Meal Times *
-        </label>
-        <div className="flex flex-wrap gap-2">
+        </p>
+        <div role="group" aria-labelledby="recipe-meal-times" className="flex flex-wrap gap-2">
           {ALL_MEAL_TYPES.map((mt) => (
             <button
               key={mt}
               type="button"
               onClick={() => toggleMealType(mt)}
-              className={`px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all shadow-brutal-xs ${
+              className={`inline-flex items-center justify-center min-h-11 px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all shadow-brutal-xs ${
                 mealTypes.includes(mt) ? "bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950" : "bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700"
               }`}
             >
@@ -194,23 +194,23 @@ export const SavedRecipeForm: React.FC<SavedRecipeFormProps> = ({
       {/* Main Ingredient */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
+          <label htmlFor="recipe-main" className="text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
             Main / Base Ingredient *
           </label>
           <button
             type="button"
             onClick={() => setCreatingRole(creatingRole === "Main" ? null : "Main")}
-            className="text-[11px] font-black text-amber-700 dark:text-amber-400 hover:underline"
+            className="inline-flex items-center justify-center min-h-11 text-xs font-black text-amber-700 dark:text-amber-400 hover:underline"
           >
             {creatingRole === "Main" ? "Cancel" : "+ Add New Main"}
           </button>
         </div>
         {renderInlineAdd("Main", "New base name...")}
-        <select
+        <select id="recipe-main"
           required
           value={mainId}
           onChange={(e) => setMainId(e.target.value)}
-          className="w-full px-3 py-2 text-sm font-semibold rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 focus:bg-white dark:focus:bg-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none shadow-brutal-xs dark:shadow-brutal-dark-sm"
+          className="min-h-11 w-full px-3 py-2 text-sm font-semibold rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 focus:bg-white dark:focus:bg-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none shadow-brutal-xs dark:shadow-brutal-dark-sm"
         >
           <option value="">Select Main Ingredient...</option>
           {mainId && !mains.some((m) => m.id === mainId) && (
@@ -229,13 +229,13 @@ export const SavedRecipeForm: React.FC<SavedRecipeFormProps> = ({
       {/* Proteins (Multiple Supported) */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
+          <label htmlFor="recipe-proteins" className="text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
             Proteins (Optional, Multi-select)
           </label>
           <button
             type="button"
             onClick={() => setCreatingRole(creatingRole === "Protein" ? null : "Protein")}
-            className="text-[11px] font-black text-amber-700 dark:text-amber-400 hover:underline"
+            className="inline-flex items-center justify-center min-h-11 text-xs font-black text-amber-700 dark:text-amber-400 hover:underline"
           >
             {creatingRole === "Protein" ? "Cancel" : "+ Add New Protein"}
           </button>
@@ -255,7 +255,7 @@ export const SavedRecipeForm: React.FC<SavedRecipeFormProps> = ({
                   <button
                     type="button"
                     onClick={() => removeProtein(id)}
-                    className="hover:text-red-600 dark:hover:text-red-400 font-black ml-0.5 text-sm"
+                    className="inline-flex items-center justify-center min-h-11 hover:text-red-600 dark:hover:text-red-400 font-black ml-0.5 text-sm"
                   >
                     ×
                   </button>
@@ -264,14 +264,14 @@ export const SavedRecipeForm: React.FC<SavedRecipeFormProps> = ({
             })}
           </div>
         )}
-        <select
+        <select id="recipe-proteins"
           value=""
           onChange={(e) => {
             if (e.target.value && !proteinIds.includes(e.target.value)) {
               setProteinIds([...proteinIds, e.target.value]);
             }
           }}
-          className="w-full px-3 py-2 text-sm font-semibold rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 focus:bg-white dark:focus:bg-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none shadow-brutal-xs dark:shadow-brutal-dark-sm"
+          className="min-h-11 w-full px-3 py-2 text-sm font-semibold rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 focus:bg-white dark:focus:bg-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none shadow-brutal-xs dark:shadow-brutal-dark-sm"
         >
           <option value="">+ Add Protein...</option>
           {proteins
@@ -287,13 +287,13 @@ export const SavedRecipeForm: React.FC<SavedRecipeFormProps> = ({
       {/* Sides / Supplementary (Multiple Supported) */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
+          <label htmlFor="recipe-sides" className="text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
             Sides / Supplementary (Optional, Multi-select)
           </label>
           <button
             type="button"
             onClick={() => setCreatingRole(creatingRole === "Supplementary" ? null : "Supplementary")}
-            className="text-[11px] font-black text-amber-700 dark:text-amber-400 hover:underline"
+            className="inline-flex items-center justify-center min-h-11 text-xs font-black text-amber-700 dark:text-amber-400 hover:underline"
           >
             {creatingRole === "Supplementary" ? "Cancel" : "+ Add New Side"}
           </button>
@@ -313,7 +313,7 @@ export const SavedRecipeForm: React.FC<SavedRecipeFormProps> = ({
                   <button
                     type="button"
                     onClick={() => removeSide(id)}
-                    className="hover:text-red-600 dark:hover:text-red-400 font-black ml-0.5 text-sm"
+                    className="inline-flex items-center justify-center min-h-11 hover:text-red-600 dark:hover:text-red-400 font-black ml-0.5 text-sm"
                   >
                     ×
                   </button>
@@ -322,14 +322,14 @@ export const SavedRecipeForm: React.FC<SavedRecipeFormProps> = ({
             })}
           </div>
         )}
-        <select
+        <select id="recipe-sides"
           value=""
           onChange={(e) => {
             if (e.target.value && !supplementaryIds.includes(e.target.value)) {
               setSupplementaryIds([...supplementaryIds, e.target.value]);
             }
           }}
-          className="w-full px-3 py-2 text-sm font-semibold rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 focus:bg-white dark:focus:bg-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none shadow-brutal-xs dark:shadow-brutal-dark-sm"
+          className="min-h-11 w-full px-3 py-2 text-sm font-semibold rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 focus:bg-white dark:focus:bg-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none shadow-brutal-xs dark:shadow-brutal-dark-sm"
         >
           <option value="">+ Add Side Dish...</option>
           {sides
@@ -343,15 +343,15 @@ export const SavedRecipeForm: React.FC<SavedRecipeFormProps> = ({
       </div>
 
       <div>
-        <label className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-1">
+        <label htmlFor="recipe-source-url" className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-1">
           Source URL (Optional reference link)
         </label>
-        <input
+        <input id="recipe-source-url"
           type="url"
           value={sourceUrl}
           onChange={(e) => setSourceUrl(e.target.value)}
           placeholder="https://example.com/recipe"
-          className="w-full px-3 py-2 text-sm font-semibold rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 focus:bg-white dark:focus:bg-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none shadow-brutal-xs dark:shadow-brutal-dark-sm"
+          className="min-h-11 w-full px-3 py-2 text-sm font-semibold rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 focus:bg-white dark:focus:bg-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none shadow-brutal-xs dark:shadow-brutal-dark-sm"
         />
       </div>
 
@@ -359,14 +359,14 @@ export const SavedRecipeForm: React.FC<SavedRecipeFormProps> = ({
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-xs font-black text-stone-700 dark:text-stone-300"
+          className="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-xs font-black text-stone-700 dark:text-stone-300"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isSubmitting || !name.trim() || !mainId}
-          className="px-5 py-2 rounded-xl border-2 border-stone-900 dark:border-stone-950 bg-emerald-300 dark:bg-emerald-400 hover:bg-emerald-400 dark:hover:bg-emerald-300 text-stone-900 dark:text-stone-950 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-0.5 active:translate-y-0.5 transition-all disabled:opacity-50"
+          className="inline-flex items-center justify-center min-h-11 px-5 py-2 rounded-xl border-2 border-stone-900 dark:border-stone-950 bg-emerald-300 dark:bg-emerald-400 hover:bg-emerald-400 dark:hover:bg-emerald-300 text-stone-900 dark:text-stone-950 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-0.5 active:translate-y-0.5 transition-all disabled:opacity-50"
         >
           {isSubmitting ? (isEdit ? "Updating..." : "Saving...") : (isEdit ? "Update Recipe" : "Save to My Recipes")}
         </button>
