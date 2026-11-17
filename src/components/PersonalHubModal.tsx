@@ -7,6 +7,7 @@ import { ThemeSegmentedControl } from "@/components/ThemeToggle";
 import { MealProfile } from "@/lib/types";
 import { AnimatePresence, motion } from "framer-motion";
 import { signOut } from "next-auth/react";
+import { clearDeviceCaches } from "@/lib/offline-storage";
 import React, { useEffect, useState } from "react";
 
 export type PersonalHubTab = "profile" | "progress";
@@ -209,7 +210,10 @@ export const PersonalHubModal: React.FC<PersonalHubModalProps> = ({
           <div className="px-5 sm:px-6 py-3.5 border-t-2 border-stone-900 dark:border-stone-800 bg-stone-100/90 dark:bg-stone-900 shrink-0 flex items-center justify-between gap-2 sm:gap-3 safe-area-bottom">
             <button
               type="button"
-              onClick={() => signOut({ callbackUrl: "/login" })}
+              onClick={() => {
+                clearDeviceCaches();
+                void signOut({ callbackUrl: "/login" });
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-xs bg-rose-100 dark:bg-rose-950/80 hover:bg-rose-200 dark:hover:bg-rose-900 text-rose-900 dark:text-rose-200 border-2 border-stone-900 dark:border-rose-700 shadow-brutal-xs hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none transition-all"
               title="Sign out of current account"
             >

@@ -1,61 +1,55 @@
 import { auth } from "@/auth";
+import { MEAL_TYPES, NUTRIENT_TAGS } from "@/lib/api-validation";
+import { fetchDbMealProfile } from "@/lib/db-profile";
+import { fetchCompanionNote, getDefaultFallbackNote } from "@/lib/openrouter";
 import { getSessionOwner } from "@/lib/owner-authorization";
-import { fetchMealProfile } from "@/lib/notion-profile";
-import { fetchOpenRouterNote } from "@/lib/openrouter";
-import { MealType } from "@/lib/types";
+import { aiDailyLimiter } from "@/lib/rate-limit";
+import { MealType, NutrientTag } from "@/lib/types";
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
+const NO_STORE = { "Cache-Control": "private, no-cache, no-store, must-revalidate" };
+const MAX_TITLE_LENGTH = 120;
+
+function parseMealType(value: string | null): MealType {
+  return MEAL_TYPES.find((type) => type === value) ?? "Lunch";
+}
+
+function parseTags(value: string | null): NutrientTag[] {
+  if (!value) return [];
+  const requested = value.split(",").map((tag) => tag.trim());
+  return NUTRIENT_TAGS.filter((tag) => requested.includes(tag));
+}
+
 export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const mealType = parseMealType(searchParams.get("mealType"));
+
   try {
-    const session = await auth();
-    const { searchParams } = new URL(req.url);
-
-    const owner = getSessionOwner(session);
+    const owner = getSessionOwner(await auth());
     if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const mealType = (searchParams.get("mealType") as MealType) || "Lunch";
-    const rawTags = searchParams.get("tags");
-    const matchedNutrientTags = rawTags
-      ? (rawTags.split(",").map((t) => t.trim()).filter(Boolean) as import("@/lib/types").NutrientTag[])
-      : undefined;
-    const mealTitle = searchParams.get("mealTitle") || undefined;
 
-    // Fetch user goal and nutrient priorities to tailor the note
-    let goal = undefined;
-    let nutrientPriorities = undefined;
-    try {
-      const profile = await fetchMealProfile(owner);
-      goal = profile?.goal;
-      nutrientPriorities = profile?.nutrientPriorities;
-    } catch {
-      // Ignore if profile lookup fails
-    }
+    const matchedNutrientTags = parseTags(searchParams.get("tags"));
+    const mealTitle = searchParams.get("mealTitle")?.trim().slice(0, MAX_TITLE_LENGTH) || undefined;
 
-    const note = await fetchOpenRouterNote({
-      owner,
-      goal,
-      mealType,
-      nutrientPriorities,
-      matchedNutrientTags,
-      mealTitle,
-    });
+    // Only the nutrient priorities are read from the profile, and only to pick which
+    // of the meal's own tags to mention. Goal, height and weight never leave the database here.
+    const profile = await fetchDbMealProfile(owner);
 
-    return NextResponse.json(
-      { note, mealType, owner },
+    const { note } = await fetchCompanionNote(
       {
-        headers: {
-          "Cache-Control": "private, no-cache, no-store, must-revalidate",
-        },
-      }
-    );
-  } catch (error) {
-    console.error("API error in companion route:", error);
-    return NextResponse.json(
-      {
-        note: "Take 10 minutes to feed yourself. A warm, comforting plate powers your mind and body.",
+        mealType,
+        nutrientPriorities: profile?.nutrientPriorities,
+        matchedNutrientTags,
+        mealTitle,
       },
-      { status: 200 }
+      () => aiDailyLimiter.consume(owner.toLowerCase())
     );
+
+    return NextResponse.json({ note, mealType }, { headers: NO_STORE });
+  } catch {
+    console.error("API error in companion route");
+    return NextResponse.json({ note: getDefaultFallbackNote(mealType), mealType }, { headers: NO_STORE });
   }
 }

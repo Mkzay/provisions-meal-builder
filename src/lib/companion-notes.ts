@@ -79,10 +79,7 @@ export async function fetchClientCompanionNote(
   }
 
   try {
-    const params = new URLSearchParams({
-      owner,
-      mealType,
-    });
+    const params = new URLSearchParams({ mealType });
     if (tags && tags.length > 0) {
       params.set("tags", tags.join(","));
     }
@@ -95,17 +92,17 @@ export async function fetchClientCompanionNote(
     });
 
     if (!res.ok) {
-      const fallback = getDefaultFallbackNote(mealType, owner, undefined, tags);
+      const fallback = getDefaultFallbackNote(mealType, tags);
       if (!hasSpecificContext) setCachedCompanionNote(owner, mealType, fallback);
       return fallback;
     }
 
     const data = await res.json();
-    const note = data?.note || getDefaultFallbackNote(mealType, owner, undefined, tags);
+    const note = data?.note || getDefaultFallbackNote(mealType, tags);
     if (!hasSpecificContext) setCachedCompanionNote(owner, mealType, note);
     return note;
   } catch {
-    const fallback = getDefaultFallbackNote(mealType, owner, undefined, tags);
+    const fallback = getDefaultFallbackNote(mealType, tags);
     if (!hasSpecificContext) setCachedCompanionNote(owner, mealType, fallback);
     return fallback;
   }

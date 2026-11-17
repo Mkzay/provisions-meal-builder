@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { parseId, parseRecipeCreate, parseRecipeUpdate, readJson } from "@/lib/api-validation";
 import {
   createDbSavedRecipe,
   deleteDbSavedRecipe,
@@ -6,25 +7,19 @@ import {
   updateDbSavedRecipe,
 } from "@/lib/db-recipes";
 import { getSessionOwner } from "@/lib/owner-authorization";
-import { CreateSavedRecipeInput, UpdateSavedRecipeInput } from "@/lib/types";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(req: NextRequest) {
+export const dynamic = "force-dynamic";
+
+export async function GET() {
   try {
-    const session = await auth();
-    const owner = getSessionOwner(session);
-    if (!owner) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const owner = getSessionOwner(await auth());
+    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const recipes = await fetchDbSavedRecipes(owner);
     return NextResponse.json(
       { recipes },
-      {
-        headers: {
-          "Cache-Control": "private, no-cache, no-store, must-revalidate",
-        },
-      }
+      { headers: { "Cache-Control": "private, no-cache, no-store, must-revalidate" } }
     );
   } catch (error) {
     console.error("API error fetching saved recipes:", error);
@@ -37,31 +32,13 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await auth();
-    const owner = getSessionOwner(session);
-    if (!owner) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const owner = getSessionOwner(await auth());
+    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const body = (await req.json()) as CreateSavedRecipeInput;
-    if (
-      !body ||
-      !body.name ||
-      typeof body.name !== "string" ||
-      !body.mainIngredientId ||
-      !body.mealTypes ||
-      !Array.isArray(body.mealTypes) ||
-      body.mealTypes.length === 0
-    ) {
-      return NextResponse.json(
-        { error: "Invalid recipe payload: name, mainIngredientId, and mealTypes are required" },
-        { status: 400 }
-      );
-    }
+    const parsed = parseRecipeCreate(await readJson(req), owner);
+    if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-    body.owner = owner;
-
-    const result = await createDbSavedRecipe(body);
+    const result = await createDbSavedRecipe(parsed.value);
     return NextResponse.json(result);
   } catch (error) {
     console.error("API error creating saved recipe:", error);
@@ -74,23 +51,13 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const session = await auth();
-    const owner = getSessionOwner(session);
-    if (!owner) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const owner = getSessionOwner(await auth());
+    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const body = await req.json();
-    const { id, ...updates } = (body || {}) as { id?: string } & UpdateSavedRecipeInput;
+    const parsed = parseRecipeUpdate(await readJson(req));
+    if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-    if (!id) {
-      return NextResponse.json(
-        { error: "Recipe ID is required for update" },
-        { status: 400 }
-      );
-    }
-
-    const result = await updateDbSavedRecipe(id, updates, owner);
+    const result = await updateDbSavedRecipe(parsed.value.id, parsed.value.updates, owner);
     if (!result.success) {
       return NextResponse.json(
         { error: "Failed to update saved recipe or not found" },
@@ -110,22 +77,13 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const session = await auth();
-    const owner = getSessionOwner(session);
-    if (!owner) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const owner = getSessionOwner(await auth());
+    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const { searchParams } = new URL(req.url);
-    let id = searchParams.get("id");
-
+    let id = parseId(new URL(req.url).searchParams.get("id"));
     if (!id) {
-      try {
-        const body = (await req.json()) as { id?: string };
-        id = body?.id || null;
-      } catch {
-        // no body
-      }
+      const body = await readJson(req);
+      id = body && typeof body === "object" ? parseId((body as { id?: unknown }).id) : undefined;
     }
 
     if (!id) {

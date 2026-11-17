@@ -77,10 +77,6 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
       .then((data) => {
         if (active && data?.success && data.dishName && data.culinaryNote) {
           setAiSanitized({ dishName: data.dishName, culinaryNote: data.culinaryNote });
-          if (Array.isArray(data.validSides)) {
-            const allowedSides = new Set(data.validSides.map((side: string) => side.trim().toLowerCase()));
-            setSelectedSupplementaries((current) => current.filter((side) => allowedSides.has(side.name.trim().toLowerCase())));
-          }
         }
       })
       .catch(() => {});

@@ -33,9 +33,24 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import React, { useEffect, useState } from "react";
 
+const KITCHEN_LOADER = (
+  <PulsingLogoLoader label="Opening your kitchen..." sublabel="Checking in-stock ingredients & pantry staples" />
+);
+
 export default function MealBuilderAppPage() {
   const { data: session, status } = useSession();
-  const owner = session?.user?.ownerName || session?.user?.name || "Esther";
+  const owner = session?.user?.ownerName || session?.user?.name || "";
+
+  useEffect(() => {
+    if (status === "unauthenticated") window.location.replace("/login");
+  }, [status]);
+
+  // Nothing is read, cached or fetched until we know whose kitchen this is.
+  if (status !== "authenticated" || !owner) return KITCHEN_LOADER;
+  return <MealBuilderApp key={owner} owner={owner} />;
+}
+
+function MealBuilderApp({ owner }: { owner: string }) {
 
   const [isPersonalHubOpen, setIsPersonalHubOpen] = useState(false);
   const [personalHubTab, setPersonalHubTab] = useState<PersonalHubTab>("profile");
@@ -103,8 +118,8 @@ export default function MealBuilderAppPage() {
     }
   };
 
-  if (!isClientReady || status === "loading") {
-    return <PulsingLogoLoader label="Opening your kitchen..." sublabel="Checking in-stock ingredients & pantry staples" />;
+  if (!isClientReady) {
+    return KITCHEN_LOADER;
   }
 
   return (

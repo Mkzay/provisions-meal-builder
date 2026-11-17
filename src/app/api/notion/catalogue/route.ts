@@ -1,19 +1,18 @@
 import { auth } from "@/auth";
 import { getSessionOwner } from "@/lib/owner-authorization";
 import { fetchDbCatalogue, seedStarterPantryForOwner } from "@/lib/db-supplies";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-export async function GET(req: NextRequest) {
+export const dynamic = "force-dynamic";
+
+const NO_STORE = { "Cache-Control": "private, no-cache, no-store, must-revalidate" };
+
+export async function GET() {
   try {
-    const session = await auth();
-    const owner = getSessionOwner(session);
+    const owner = getSessionOwner(await auth());
     if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const catalogue = await fetchDbCatalogue(owner);
-    return NextResponse.json(catalogue, {
-      headers: {
-        "Cache-Control": "private, no-cache, no-store, must-revalidate",
-      },
-    });
+    return NextResponse.json(catalogue, { headers: NO_STORE });
   } catch (error) {
     console.error("API error fetching catalogue:", error);
     return NextResponse.json(
@@ -23,14 +22,13 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
+export async function POST() {
   try {
-    const session = await auth();
-    const owner = getSessionOwner(session);
+    const owner = getSessionOwner(await auth());
     if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     await seedStarterPantryForOwner(owner);
     const catalogue = await fetchDbCatalogue(owner);
-    return NextResponse.json(catalogue);
+    return NextResponse.json(catalogue, { headers: NO_STORE });
   } catch (error) {
     console.error("API error seeding starter catalogue:", error);
     return NextResponse.json(
@@ -39,4 +37,3 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-

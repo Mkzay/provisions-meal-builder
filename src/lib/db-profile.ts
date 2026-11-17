@@ -41,8 +41,8 @@ export async function fetchDbMealProfile(owner: string): Promise<MealProfile | n
       mealsPerDay: row.meals_per_day ? Number(row.meals_per_day) : 4,
       updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : new Date().toISOString(),
     };
-  } catch (error) {
-    console.error("Error fetching meal profile from Postgres:", error);
+  } catch {
+    console.error("Error fetching meal profile from Postgres");
     return null;
   }
 }
@@ -108,9 +108,9 @@ export async function saveDbMealProfile(profile: {
     `;
 
     return { success: true, profile: optimisticProfile };
-  } catch (error) {
-    console.error("Error saving meal profile to Postgres:", error);
-    return { success: true, profile: optimisticProfile };
+  } catch {
+    console.error("Error saving meal profile to Postgres");
+    return { success: false, profile: optimisticProfile };
   }
 }
 
@@ -140,8 +140,8 @@ export async function fetchDbWeightLogs(owner: string): Promise<WeightLogEntry[]
       unit: r.unit || "kg",
       createdAt: r.created_at ? new Date(r.created_at).toISOString() : undefined,
     }));
-  } catch (error) {
-    console.error("Error fetching weight logs from Postgres:", error);
+  } catch {
+    console.error("Error fetching weight logs from Postgres");
     return [];
   }
 }
@@ -192,8 +192,8 @@ export async function addDbWeightLogEntry(
         createdAt: r.created_at ? new Date(r.created_at).toISOString() : undefined,
       },
     };
-  } catch (error) {
-    console.error("Error adding weight log to Postgres:", error);
+  } catch {
+    console.error("Error adding weight log to Postgres");
     return { success: false };
   }
 }
@@ -218,8 +218,8 @@ export async function deleteDbWeightLogEntry(
     `;
 
     return { success: true };
-  } catch (error) {
-    console.error("Error deleting weight log from Postgres:", error);
+  } catch {
+    console.error("Error deleting weight log from Postgres");
     return { success: false };
   }
 }

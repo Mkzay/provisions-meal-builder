@@ -17,8 +17,9 @@ async function ensureSchema() {
 export async function logDbMeal(
   entry: MealLogEntry
 ): Promise<{ success: boolean; id?: string }> {
+  const owner = entry.owner?.trim();
+  if (!owner) return { success: false };
   const sql = getSql();
-  const owner = (entry.owner || "Esther").trim();
 
   const mealName =
     entry.source === "Ready Meal"
@@ -79,8 +80,9 @@ export async function logDbMeal(
 export async function updateDbMealRating(
   logId: string,
   rating: MealRating,
-  owner?: string
+  owner: string
 ): Promise<{ success: boolean }> {
+  if (!owner.trim()) return { success: false };
   const sql = getSql();
   if (!sql) return { success: true };
 
@@ -92,20 +94,12 @@ export async function updateDbMealRating(
   try {
     await ensureSchema();
 
-    if (owner) {
-      const targetOwner = owner.trim().toLowerCase();
-      await sql`
-        UPDATE meal_logs
-        SET rating = ${rating}
-        WHERE id = ${numericId} AND LOWER(owner) = ${targetOwner};
-      `;
-    } else {
-      await sql`
-        UPDATE meal_logs
-        SET rating = ${rating}
-        WHERE id = ${numericId};
-      `;
-    }
+    const targetOwner = owner.trim().toLowerCase();
+    await sql`
+      UPDATE meal_logs
+      SET rating = ${rating}
+      WHERE id = ${numericId} AND LOWER(owner) = ${targetOwner};
+    `;
 
     return { success: true };
   } catch (error) {

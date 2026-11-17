@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { getSql } from "./db";
 import { initDatabaseSchema } from "./db-schema";
 import { resolveLeftoverAction } from "./flow-logic";
@@ -25,11 +26,14 @@ async function ensureSchema() {
  * Fetches ingredients and ready meals for an owner from Neon Postgres.
  * For new owners, returns an empty pantry (seeding starter staples is opt-in).
  */
-export async function fetchDbCatalogue(owner?: string): Promise<KitchenCatalogue> {
+export async function fetchDbCatalogue(owner: string): Promise<KitchenCatalogue> {
   const sql = getSql();
+  if (!owner.trim()) {
+    return { ingredients: [], readyMeals: [], lastSynced: new Date().toISOString(), isCachedFallback: true };
+  }
   if (!sql) {
     return {
-      ingredients: SEED_CATALOGUE.ingredients.map((i) => ({ ...i, owner: owner || "Esther" })),
+      ingredients: SEED_CATALOGUE.ingredients.map((i) => ({ ...i, owner })),
       readyMeals: [],
       lastSynced: new Date().toISOString(),
       isCachedFallback: true,
@@ -38,7 +42,7 @@ export async function fetchDbCatalogue(owner?: string): Promise<KitchenCatalogue
 
   try {
     await ensureSchema();
-    const targetOwner = (owner || "Esther").trim().toLowerCase();
+    const targetOwner = owner.trim().toLowerCase();
 
     // 1. Fetch pantry ingredients
     const ingRows = await sql`
@@ -128,6 +132,9 @@ export async function seedStarterPantryForOwner(owner: string): Promise<void> {
 export async function addDbSupply(
   input: AddSupplyInput
 ): Promise<{ success: boolean; id?: string }> {
+  const owner = input.owner?.trim();
+  if (!owner) return { success: false };
+
   const sql = getSql();
   if (!sql) {
     return { success: true, id: `local-${Date.now()}` };
@@ -135,11 +142,10 @@ export async function addDbSupply(
 
   try {
     await ensureSchema();
-    const owner = (input.owner || "Esther").trim();
     const cleanName = input.name.trim();
 
     if (input.kind === "ingredient") {
-      const id = `ing-${owner.toLowerCase()}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+      const id = `ing-${randomUUID()}`;
       await sql`
         INSERT INTO pantry_ingredients (id, owner, name, category, available, meal_types, nutrient_tags)
         VALUES (
@@ -156,7 +162,7 @@ export async function addDbSupply(
     }
 
     if (input.kind === "ready_meal") {
-      const id = `ready-${owner.toLowerCase()}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+      const id = `ready-${randomUUID()}`;
       await sql`
         INSERT INTO ready_meals (id, owner, name, available, meal_types, nutrient_tags)
         VALUES (
@@ -334,6 +340,8 @@ export async function handleDbLeftoverDecision(decision: LeftoverDecision): Prom
   newMealId?: string;
 }> {
   const result = resolveLeftoverAction(decision);
+  const owner = decision.owner?.trim();
+  if (!owner) return { success: false, action: result.action };
   const sql = getSql();
 
   if (result.action === "none" || result.action === "keep_ready") {
@@ -351,7 +359,6 @@ export async function handleDbLeftoverDecision(decision: LeftoverDecision): Prom
 
   try {
     await ensureSchema();
-    const owner = (decision.owner || "Esther").trim();
 
     if (result.action === "uncheck_ready" && result.readyMealId) {
       await updateDbSupplyAvailability(result.readyMealId, false, owner);
@@ -363,7 +370,7 @@ export async function handleDbLeftoverDecision(decision: LeftoverDecision): Prom
         kind: "ready_meal",
         name: result.newReadyMeal.name,
         mealTypes: [result.newReadyMeal.mealType],
-        owner: result.newReadyMeal.owner,
+        owner,
         available: true,
       });
 

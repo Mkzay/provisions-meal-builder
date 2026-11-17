@@ -28,12 +28,12 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     setCatalogue(cached);
     setIsClientReady(true);
 
-    fetch(`/api/notion/catalogue?owner=${encodeURIComponent(owner)}`)
+    fetch("/api/notion/catalogue")
       .then((res) => (res.ok ? res.json() : null))
       .then((fresh) => { if (fresh) { setCatalogue(fresh); saveCachedCatalogue(fresh, owner); } })
-      .catch((err) => console.log("Using cached catalogue snapshot:", err));
+      .catch(() => {});
 
-    fetch(`/api/notion/log?owner=${encodeURIComponent(owner)}`)
+    fetch("/api/notion/log")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => data?.ratings && setRatedHistory(data.ratings))
       .catch(() => {});
@@ -63,7 +63,7 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
 
   const handleRefreshCatalogue = async () => {
     try {
-      const res = await fetch(`/api/notion/catalogue?owner=${encodeURIComponent(owner)}`);
+      const res = await fetch("/api/notion/catalogue");
       if (res.ok) {
         const fresh: KitchenCatalogue = await res.json();
         setCatalogue(fresh);
@@ -254,18 +254,46 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
 
   const handleQuickAddStaples = (staples: Ingredient[]) => {
     const nextIngredients = [...catalogue.ingredients];
-    for (const staple of staples) {
-      const idx = nextIngredients.findIndex((i) => i.name.toLowerCase() === staple.name.toLowerCase());
-      if (idx >= 0) {
-        nextIngredients[idx] = { ...nextIngredients[idx], available: true };
+    const toMarkAvailable: string[] = [];
+    const toCreate: Array<{ tempId: string; input: AddSupplyInput }> = [];
+
+    staples.forEach((staple, idx) => {
+      const existingIdx = nextIngredients.findIndex((i) => i.name.toLowerCase() === staple.name.toLowerCase());
+      if (existingIdx >= 0) {
+        if (!nextIngredients[existingIdx].available) toMarkAvailable.push(nextIngredients[existingIdx].id);
+        nextIngredients[existingIdx] = { ...nextIngredients[existingIdx], available: true };
       } else {
-        nextIngredients.push({ ...staple, owner: staple.owner || owner });
+        const tempId = `ing-staple-${Date.now()}-${idx}`;
+        nextIngredients.push({ ...staple, id: tempId, owner, available: true });
+        toCreate.push({
+          tempId,
+          input: { kind: "ingredient", name: staple.name, role: staple.role, mealTypes: staple.mealTypes, available: true },
+        });
       }
-    }
+    });
+
     const nextCatalogue = { ...catalogue, ingredients: nextIngredients };
     setCatalogue(nextCatalogue);
     saveCachedCatalogue(nextCatalogue, owner);
     setCurrentStep("meal_type");
+
+    // The drawer writes to the real catalogue, not only to this device.
+    for (const id of toMarkAvailable) {
+      fetch("/api/notion/supplies", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, available: true }) }).catch(() => {});
+    }
+    for (const { tempId, input } of toCreate) {
+      fetch("/api/notion/supplies", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data?.id) return;
+          setCatalogue((prev) => {
+            const updated = { ...prev, ingredients: prev.ingredients.map((i) => (i.id === tempId ? { ...i, id: data.id as string } : i)) };
+            saveCachedCatalogue(updated, owner);
+            return updated;
+          });
+        })
+        .catch(() => queueOfflineMutation("supplies", input));
+    }
   };
 
   const handleAddBulkSupplies = async (inputs: AddSupplyInput[]): Promise<Array<{ success: boolean; id?: string }>> => {

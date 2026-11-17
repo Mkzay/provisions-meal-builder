@@ -7,14 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "vitest run",
-    "db:migrate-notion": "npx tsx scripts/migrate-notion-to-neon.ts"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
-    "@notionhq/client": "^2.2.15",
     "@phosphor-icons/react": "^2.1.10",
-    "@types/bcryptjs": "^2.4.6",
     "bcryptjs": "^3.0.3",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",

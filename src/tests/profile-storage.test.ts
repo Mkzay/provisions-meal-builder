@@ -17,18 +17,13 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
   });
 
   describe("Owner & Defaults", () => {
-    it("returns Esther as default instance owner", () => {
-      expect(getCurrentOwner()).toBe("Esther");
+    it("has no built-in default owner", () => {
+      expect(getCurrentOwner()).toBe("");
     });
 
-    it("defaults goal to 'Gain weight' for Esther", () => {
-      expect(getDefaultGoalForOwner("Esther")).toBe("Gain weight");
-      expect(getDefaultGoalForOwner("esther")).toBe("Gain weight");
-    });
-
-    it("defaults goal to 'Eat healthier' for non-Esther instances", () => {
+    it("defaults the goal to 'Eat healthier' for everyone", () => {
+      expect(getDefaultGoalForOwner("Esther")).toBe("Eat healthier");
       expect(getDefaultGoalForOwner("Victor")).toBe("Eat healthier");
-      expect(getDefaultGoalForOwner("Alex")).toBe("Eat healthier");
     });
   });
 
@@ -55,7 +50,7 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
 
       const profile = await fetchClientProfile("Esther");
       expect(globalThis.fetch).toHaveBeenCalledWith(
-        "/api/notion/profile?owner=Esther",
+        "/api/notion/profile",
         expect.objectContaining({ cache: "no-store" })
       );
       expect(profile).toEqual(mockProfile);
@@ -96,7 +91,7 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
       } as any);
 
       const logs = await fetchClientWeightLogs("Esther");
-      expect(globalThis.fetch).toHaveBeenCalledWith("/api/notion/progress-log?owner=Esther");
+      expect(globalThis.fetch).toHaveBeenCalledWith("/api/notion/progress-log");
       expect(logs).toEqual(mockLogs);
     });
 

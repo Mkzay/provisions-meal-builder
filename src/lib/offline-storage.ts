@@ -122,3 +122,30 @@ export function applyOptimisticLeftover(
   saveCachedCatalogue(nextCatalogue, decision.owner);
   return nextCatalogue;
 }
+
+const DEVICE_CACHE_PREFIXES = [
+  "provisions_catalogue_cache_",
+  "provisions_profile_cache_",
+  "provisions_companion_note_",
+  "provisions_note_dismissed_",
+  OFFLINE_OUTBOX_KEY,
+];
+
+/**
+ * Removes every per-person copy this browser holds (catalogue, profile, notes and
+ * queued offline writes). Called on sign-out so the next person on the device
+ * cannot see them, and so queued writes are never replayed into another account.
+ */
+export function clearDeviceCaches(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && DEVICE_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix))) keys.push(key);
+    }
+    keys.forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // Storage unavailable: nothing to clear.
+  }
+}

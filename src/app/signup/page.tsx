@@ -3,8 +3,6 @@
 import {
   CookingPot,
   Envelope,
-  Eye,
-  EyeSlash,
   Heart,
   Lock,
   Sparkle,
@@ -68,11 +66,9 @@ const STICKERS: StickerItem[] = [
 ];
 
 export default function SignupPage() {
-  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [household, setHousehold] = useState("");
-  const [password, setPassword] = useState("");
 
   const developerEmail = "ayomikunwahab18@gmail.com";
   const mailtoLink = `mailto:${developerEmail}?subject=${encodeURIComponent(
@@ -242,29 +238,6 @@ export default function SignupPage() {
                   placeholder="you@email.com"
                   className="w-full px-3.5 py-2.5 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all"
                 />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="block text-[11px] font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
-                Preferred Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 pr-10 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors"
-                >
-                  {showPassword ? <EyeSlash size={16} weight="bold" /> : <Eye size={16} weight="bold" />}
-                </button>
               </div>
             </div>
 
