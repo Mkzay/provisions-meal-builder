@@ -7,6 +7,7 @@ import {
   updateDbMealRating,
 } from "@/lib/db-meal-log";
 import { NextRequest, NextResponse } from "next/server";
+import { writeResponse } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
     const result = await logDbMeal(parsed.value, account);
-    return NextResponse.json(result);
+    return writeResponse(result);
   } catch (error) {
     console.error("API error logging meal:", error);
     return NextResponse.json(
@@ -38,7 +39,7 @@ export async function PATCH(req: NextRequest) {
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
     const result = await updateDbMealRating(parsed.value.id, parsed.value.rating, account);
-    return NextResponse.json(result);
+    return writeResponse(result);
   } catch (error) {
     console.error("API error updating meal rating:", error);
     return NextResponse.json(

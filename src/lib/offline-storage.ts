@@ -14,6 +14,29 @@ function getCatalogueKey(owner?: string): string {
 }
 
 const OFFLINE_OUTBOX_KEY = "provisions_offline_outbox_v1";
+/** Fired on window whenever the outbox changes, so the screen can show how many changes are waiting. */
+export const OUTBOX_CHANGE_EVENT = "provisions-outbox-change";
+
+function announceOutboxChange(): void {
+  try {
+    window.dispatchEvent(new Event(OUTBOX_CHANGE_EVENT));
+  } catch {
+    // No window (tests, server): nothing is listening.
+  }
+}
+
+/**
+ * A new id for an item made on this device: "ing-<uuid>" or "ready-<uuid>". The server
+ * keeps it, so edits and deletes queued while offline still find the item later.
+ */
+export function newItemId(kind: "ingredient" | "ready_meal"): string {
+  const prefix = kind === "ingredient" ? "ing" : "ready";
+  const uuid =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}-${Math.random().toString(36).slice(2, 10)}`;
+  return `${prefix}-${uuid}`;
+}
 export type OfflineMutation = {
   type: string;
   payload: MealLogEntry | LeftoverDecision | AddSupplyInput | Record<string, unknown>;
@@ -65,6 +88,7 @@ export function queueOfflineMutation(
     const id = `q-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     outbox.push({ type, payload, timestamp: Date.now(), id, ...options });
     localStorage.setItem(OFFLINE_OUTBOX_KEY, JSON.stringify(outbox));
+    announceOutboxChange();
     return id;
   } catch (e) {
     console.error("Failed to queue offline mutation:", e);
@@ -120,11 +144,18 @@ export function saveOfflineOutbox(entries: OfflineMutation[]): void {
   if (typeof window === "undefined") return;
   if (entries.length === 0) localStorage.removeItem(OFFLINE_OUTBOX_KEY);
   else localStorage.setItem(OFFLINE_OUTBOX_KEY, JSON.stringify(entries));
+  announceOutboxChange();
 }
 
 export function clearOfflineOutbox(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(OFFLINE_OUTBOX_KEY);
+  announceOutboxChange();
+}
+
+/** How many changes are waiting on this device to be sent. */
+export function countPendingChanges(): number {
+  return getOfflineOutbox().length;
 }
 
 // Optimistic updates for local instant UI feedback
@@ -147,7 +178,7 @@ export function applyOptimisticLeftover(
         : decision.mainIngredient || "Leftover Meal");
 
     const newReadyMeal: ReadyMeal = {
-      id: `local-ready-${Date.now()}`,
+      id: decision.newReadyMealId || newItemId("ready_meal"),
       name: newName,
       mealTypes: [decision.mealType],
       owner: decision.owner || "User",

@@ -3,6 +3,7 @@ import { parseLeftoverDecision, readJson } from "@/lib/api-validation";
 import { getSessionAccount } from "@/lib/owner-authorization";
 import { handleDbLeftoverDecision } from "@/lib/db-supplies";
 import { NextRequest, NextResponse } from "next/server";
+import { writeResponse } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function POST(req: NextRequest) {
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
     const result = await handleDbLeftoverDecision(parsed.value, account);
-    return NextResponse.json(result);
+    return writeResponse(result);
   } catch (error) {
     console.error("API error handling leftovers:", error);
     return NextResponse.json(

@@ -7,6 +7,7 @@ import {
   fetchDbWeightLogs,
 } from "@/lib/db-profile";
 import { NextRequest, NextResponse } from "next/server";
+import { writeResponse } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
     const result = await addDbWeightLogEntry(account, parsed.value.weight, parsed.value.date);
-    return NextResponse.json(result, { headers: NO_STORE });
+    return writeResponse(result, { headers: NO_STORE });
   } catch {
     console.error("API error adding progress log entry");
     return NextResponse.json(
@@ -68,7 +69,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     const result = await deleteDbWeightLogEntry(id, account);
-    return NextResponse.json(result);
+    return writeResponse(result);
   } catch {
     console.error("API error deleting progress log entry");
     return NextResponse.json(

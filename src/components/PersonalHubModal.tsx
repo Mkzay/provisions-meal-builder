@@ -199,7 +199,7 @@ const PersonalHubModalBody: React.FC<PersonalHubModalProps> = ({
             </button>
             <div className="flex items-center gap-2 sm:gap-3">
               <span className="hidden sm:inline text-xs font-bold text-stone-500 dark:text-stone-400">
-                {owner}&apos;s instance · No calorie counting
+                Signed in as {owner}
               </span>
               <button
                 type="button"

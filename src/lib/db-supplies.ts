@@ -15,6 +15,33 @@ import {
   ReadyMeal,
 } from "./types";
 
+/** Postgres NUMERIC arrives as a string. Leaves both fields out when no value is set. */
+function energyFromRow(r: Record<string, unknown>): { kcalPer100g?: number; kcalSource?: string } {
+  const value = r.kcal_per_100g === null || r.kcal_per_100g === undefined ? NaN : Number(r.kcal_per_100g);
+  if (!Number.isFinite(value)) return {};
+  return { kcalPer100g: value, kcalSource: typeof r.kcal_source === "string" ? r.kcal_source : undefined };
+}
+
+/**
+ * Inserts a new item under the id the device made, so changes queued offline against
+ * that id still land. Sending the same item twice (a retried request) is not a duplicate.
+ * If the id is somehow taken by another account, the item gets a fresh id instead.
+ */
+async function insertWithClientId(
+  clientId: string | undefined,
+  prefix: "ing" | "ready",
+  insert: (id: string) => Promise<Record<string, unknown>[]>,
+  ownedByAccount: (id: string) => Promise<Record<string, unknown>[]>
+): Promise<string> {
+  if (clientId) {
+    if ((await insert(clientId)).length > 0) return clientId;
+    if ((await ownedByAccount(clientId)).length > 0) return clientId;
+  }
+  const id = `${prefix}-${randomUUID()}`;
+  await insert(id);
+  return id;
+}
+
 function emptyCatalogue(isCachedFallback: boolean): KitchenCatalogue {
   return { ingredients: [], readyMeals: [], lastSynced: new Date().toISOString(), isCachedFallback };
 }
@@ -36,14 +63,14 @@ export async function fetchDbCatalogue(account: Account): Promise<KitchenCatalog
     await ensureSchema();
 
     const ingRows = await sql`
-      SELECT id, owner, name, category, available, meal_types, nutrient_tags
+      SELECT id, owner, name, category, available, meal_types, nutrient_tags, kcal_per_100g, kcal_source
       FROM pantry_ingredients
       WHERE user_id = ${account.userId}
       ORDER BY name ASC;
     `;
 
     const mealRows = await sql`
-      SELECT id, owner, name, available, meal_types, nutrient_tags
+      SELECT id, owner, name, available, meal_types, nutrient_tags, kcal_per_100g, kcal_source
       FROM ready_meals
       WHERE user_id = ${account.userId}
       ORDER BY name ASC;
@@ -57,6 +84,7 @@ export async function fetchDbCatalogue(account: Account): Promise<KitchenCatalog
       available: Boolean(r.available),
       mealTypes: (r.meal_types || []) as MealType[],
       nutrientTags: (r.nutrient_tags || []) as NutrientTag[],
+      ...energyFromRow(r),
     }));
 
     const readyMeals: ReadyMeal[] = mealRows.map((r) => ({
@@ -66,12 +94,14 @@ export async function fetchDbCatalogue(account: Account): Promise<KitchenCatalog
       available: Boolean(r.available),
       mealTypes: (r.meal_types || []) as MealType[],
       nutrientTags: (r.nutrient_tags || []) as NutrientTag[],
+      ...energyFromRow(r),
     }));
 
     return { ingredients, readyMeals, lastSynced: new Date().toISOString(), isCachedFallback: false };
   } catch (error) {
+    // Fail loudly: an empty answer here would replace the kitchen saved on the device with nothing.
     console.error("Error fetching catalogue from Neon DB:", error);
-    return emptyCatalogue(true);
+    throw error;
   }
 }
 
@@ -123,44 +153,56 @@ export async function addDbSupply(
     const available = input.available !== undefined ? input.available : true;
 
     if (input.kind === "ingredient") {
-      const id = `ing-${randomUUID()}`;
-      await sql`
-        INSERT INTO pantry_ingredients (id, user_id, owner, name, category, available, meal_types, nutrient_tags)
-        VALUES (
-          ${id},
-          ${account.userId},
-          ${account.ownerName},
-          ${cleanName},
-          ${input.role || "Main"},
-          ${available},
-          ${input.mealTypes || []}::text[],
-          '{}'
-        );
-      `;
+      const id = await insertWithClientId(
+        input.id,
+        "ing",
+        (newId) => sql`
+          INSERT INTO pantry_ingredients (id, user_id, owner, name, category, available, meal_types, nutrient_tags)
+          VALUES (
+            ${newId},
+            ${account.userId},
+            ${account.ownerName},
+            ${cleanName},
+            ${input.role || "Main"},
+            ${available},
+            ${input.mealTypes || []}::text[],
+            '{}'
+          )
+          ON CONFLICT (id) DO NOTHING
+          RETURNING id;
+        `,
+        (existingId) => sql`SELECT 1 FROM pantry_ingredients WHERE id = ${existingId} AND user_id = ${account.userId} LIMIT 1;`
+      );
       return { success: true, id };
     }
 
     if (input.kind === "ready_meal") {
-      const id = `ready-${randomUUID()}`;
-      await sql`
-        INSERT INTO ready_meals (id, user_id, owner, name, available, meal_types, nutrient_tags)
-        VALUES (
-          ${id},
-          ${account.userId},
-          ${account.ownerName},
-          ${cleanName},
-          ${available},
-          ${input.mealTypes || []}::text[],
-          '{}'
-        );
-      `;
+      const id = await insertWithClientId(
+        input.id,
+        "ready",
+        (newId) => sql`
+          INSERT INTO ready_meals (id, user_id, owner, name, available, meal_types, nutrient_tags)
+          VALUES (
+            ${newId},
+            ${account.userId},
+            ${account.ownerName},
+            ${cleanName},
+            ${available},
+            ${input.mealTypes || []}::text[],
+            '{}'
+          )
+          ON CONFLICT (id) DO NOTHING
+          RETURNING id;
+        `,
+        (existingId) => sql`SELECT 1 FROM ready_meals WHERE id = ${existingId} AND user_id = ${account.userId} LIMIT 1;`
+      );
       return { success: true, id };
     }
 
     return { success: false };
   } catch (error) {
     console.error("Failed to add supply to Postgres:", error);
-    return { success: false };
+    throw error;
   }
 }
 
@@ -193,12 +235,13 @@ export async function updateDbSupplyAvailability(
     return { success: true };
   } catch (error) {
     console.error("Failed to update supply availability in Postgres:", error);
-    return { success: false };
+    throw error;
   }
 }
 
 /**
- * Updates name, role, meal types or availability of one of the account's items.
+ * Updates name, role, meal types, availability or energy of one of the account's items.
+ * For energy, undefined leaves it alone and null clears it.
  */
 export async function updateDbSupply(
   id: string,
@@ -207,6 +250,8 @@ export async function updateDbSupply(
     role?: string;
     mealTypes?: MealType[];
     available?: boolean;
+    kcalPer100g?: number | null;
+    kcalSource?: string | null;
   },
   account: Account
 ): Promise<{ success: boolean }> {
@@ -217,7 +262,7 @@ export async function updateDbSupply(
     await ensureSchema();
 
     const ingCheck = await sql`
-      SELECT id, name, category, meal_types, available FROM pantry_ingredients
+      SELECT id, name, category, meal_types, available, kcal_per_100g, kcal_source FROM pantry_ingredients
       WHERE id = ${id} AND user_id = ${account.userId}
       LIMIT 1;
     `;
@@ -228,6 +273,7 @@ export async function updateDbSupply(
       const newRole = updates.role !== undefined ? updates.role : cur.category;
       const newMealTypes = updates.mealTypes !== undefined ? updates.mealTypes : cur.meal_types;
       const newAvail = updates.available !== undefined ? updates.available : cur.available;
+      const energy = nextEnergy(cur, updates);
 
       await sql`
         UPDATE pantry_ingredients
@@ -236,6 +282,8 @@ export async function updateDbSupply(
           category = ${newRole},
           meal_types = ${newMealTypes}::text[],
           available = ${newAvail},
+          kcal_per_100g = ${energy.kcal},
+          kcal_source = ${energy.source},
           updated_at = NOW()
         WHERE id = ${id} AND user_id = ${account.userId};
       `;
@@ -243,7 +291,7 @@ export async function updateDbSupply(
     }
 
     const mealCheck = await sql`
-      SELECT id, name, meal_types, available FROM ready_meals
+      SELECT id, name, meal_types, available, kcal_per_100g, kcal_source FROM ready_meals
       WHERE id = ${id} AND user_id = ${account.userId}
       LIMIT 1;
     `;
@@ -253,6 +301,7 @@ export async function updateDbSupply(
       const newName = updates.name !== undefined ? updates.name.trim() : cur.name;
       const newMealTypes = updates.mealTypes !== undefined ? updates.mealTypes : cur.meal_types;
       const newAvail = updates.available !== undefined ? updates.available : cur.available;
+      const energy = nextEnergy(cur, updates);
 
       await sql`
         UPDATE ready_meals
@@ -260,6 +309,8 @@ export async function updateDbSupply(
           name = ${newName},
           meal_types = ${newMealTypes}::text[],
           available = ${newAvail},
+          kcal_per_100g = ${energy.kcal},
+          kcal_source = ${energy.source},
           updated_at = NOW()
         WHERE id = ${id} AND user_id = ${account.userId};
       `;
@@ -269,8 +320,22 @@ export async function updateDbSupply(
     return { success: false };
   } catch (error) {
     console.error("Failed to update supply in Postgres:", error);
-    return { success: false };
+    throw error;
   }
+}
+
+/** The energy columns after an update. Clearing the number clears where it came from too. */
+export function nextEnergy(
+  cur: Record<string, unknown>,
+  updates: { kcalPer100g?: number | null; kcalSource?: string | null }
+): { kcal: number | null; source: string | null } {
+  const curKcal = cur.kcal_per_100g === null || cur.kcal_per_100g === undefined ? null : Number(cur.kcal_per_100g);
+  const curSource = typeof cur.kcal_source === "string" ? cur.kcal_source : null;
+  const kcal = updates.kcalPer100g !== undefined ? updates.kcalPer100g : curKcal;
+  if (kcal === null) return { kcal: null, source: null };
+  const source =
+    updates.kcalSource !== undefined ? updates.kcalSource : updates.kcalPer100g !== undefined ? "Entered by you" : curSource;
+  return { kcal, source };
 }
 
 /**
@@ -299,7 +364,7 @@ export async function deleteDbSupply(
     return { success: true };
   } catch (error) {
     console.error("Failed to delete supply from Postgres:", error);
-    return { success: false };
+    throw error;
   }
 }
 
@@ -340,6 +405,7 @@ export async function handleDbLeftoverDecision(
     if (result.action === "create_ready" && result.newReadyMeal) {
       const addRes = await addDbSupply(
         {
+          id: decision.newReadyMealId,
           kind: "ready_meal",
           name: result.newReadyMeal.name,
           mealTypes: [result.newReadyMeal.mealType],
@@ -354,6 +420,6 @@ export async function handleDbLeftoverDecision(
     return { success: true, action: result.action };
   } catch (error) {
     console.error("Failed to process leftovers in Postgres:", error);
-    return { success: false, action: result.action };
+    throw error;
   }
 }

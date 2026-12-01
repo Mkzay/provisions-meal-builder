@@ -4,6 +4,7 @@ import {
   getOfflineOutbox,
   OfflineMutation,
   queueOfflineMutation,
+  newItemId,
   replayTarget,
 } from "@/lib/offline-storage";
 
@@ -57,5 +58,16 @@ describe("offline queue: edits, deletes and ratings", () => {
     const leftoverId = queueOfflineMutation("leftovers", { mealType: "Lunch" });
     expect(attachRatingToQueuedLog(patchId!, "Liked")).toBe(false);
     expect(attachRatingToQueuedLog(leftoverId!, "Liked")).toBe(false);
+  });
+
+  it("an item added offline and then edited and removed keeps one id the whole way", () => {
+    const id = newItemId("ingredient");
+    queueOfflineMutation("supplies", { id, kind: "ingredient", name: "Yam", mealTypes: ["Dinner"] });
+    queueOfflineMutation("supplies", { id, kcalPer100g: 118 }, { method: "PATCH", url: "/api/notion/supplies" });
+    queueOfflineMutation("supplies", {}, { method: "DELETE", url: `/api/notion/supplies?id=${id}` });
+    const [add, edit, remove] = getOfflineOutbox().map(replayTarget);
+    expect(add).toMatchObject({ method: "POST", body: { id } });
+    expect(edit).toMatchObject({ method: "PATCH", body: { id } });
+    expect(remove.url).toContain(encodeURIComponent(id).replace(/%2D/g, "-"));
   });
 });

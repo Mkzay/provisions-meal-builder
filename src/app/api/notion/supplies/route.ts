@@ -8,6 +8,7 @@ import {
   updateDbSupplyAvailability,
 } from "@/lib/db-supplies";
 import { NextResponse } from "next/server";
+import { writeResponse } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
     const result = await addDbSupply(parsed.value, account);
-    return NextResponse.json(result);
+    return writeResponse(result);
   } catch (error) {
     console.error("Error in POST /api/notion/supplies:", error);
     return NextResponse.json(
@@ -37,15 +38,16 @@ export async function PATCH(request: Request) {
 
     const parsed = parseSupplyUpdate(await readJson(request));
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-    const { id, available, name, role, mealTypes } = parsed.value;
+    const { id, available, name, role, mealTypes, kcalPer100g, kcalSource } = parsed.value;
+    const energyUntouched = kcalPer100g === undefined && kcalSource === undefined;
 
-    if (typeof available === "boolean" && !name && !role && !mealTypes) {
+    if (typeof available === "boolean" && !name && !role && !mealTypes && energyUntouched) {
       const result = await updateDbSupplyAvailability(id, available, account);
-      return NextResponse.json(result);
+      return writeResponse(result);
     }
 
-    const result = await updateDbSupply(id, { name, role, mealTypes, available }, account);
-    return NextResponse.json(result);
+    const result = await updateDbSupply(id, { name, role, mealTypes, available, kcalPer100g, kcalSource }, account);
+    return writeResponse(result);
   } catch (error) {
     console.error("Error in PATCH /api/notion/supplies:", error);
     return NextResponse.json(
@@ -81,7 +83,7 @@ export async function DELETE(request: Request) {
     }
 
     const result = await deleteDbSupply(id || "", account, name);
-    return NextResponse.json(result);
+    return writeResponse(result);
   } catch (error) {
     console.error("Error in DELETE /api/notion/supplies:", error);
     return NextResponse.json(

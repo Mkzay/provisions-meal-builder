@@ -30,6 +30,23 @@ const MAX_NAME = 120;
 const MAX_ID = 200;
 const MAX_LIST = 20;
 const MAX_URL = 500;
+const MAX_SOURCE = 200;
+/** Pure fat is about 900 kcal per 100 g, so nothing real goes above this. */
+export const MAX_KCAL_PER_100G = 950;
+const CLIENT_ITEM_ID = /^(ing|ready)-[A-Za-z0-9-]{8,64}$/;
+
+/** An id the device made for a new item. Must carry the prefix for its kind. */
+export function parseClientItemId(value: unknown, kind: "ingredient" | "ready_meal"): string | undefined {
+  if (typeof value !== "string" || !CLIENT_ITEM_ID.test(value)) return undefined;
+  return value.startsWith(kind === "ingredient" ? "ing-" : "ready-") ? value : undefined;
+}
+
+/** kcal per 100 g: a number from 0 to MAX_KCAL_PER_100G, rounded to one decimal. null clears it. */
+function kcal(value: unknown): number | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > MAX_KCAL_PER_100G) return undefined;
+  return Math.round(value * 10) / 10;
+}
 
 type Body = Record<string, unknown>;
 
@@ -120,7 +137,9 @@ export function parseSupplyCreate(raw: unknown, owner: string): Parsed<AddSupply
   const mealTypes = body.mealTypes === undefined ? [] : listOf(body.mealTypes, MEAL_TYPES);
   if (invalid(body.role, role) || !mealTypes) return fail("Invalid payload: role or mealTypes");
   if (body.available !== undefined && typeof body.available !== "boolean") return fail("Invalid payload: available");
-  return { ok: true, value: { kind, name, role, mealTypes, available: body.available as boolean | undefined, owner } };
+  const id = body.id === undefined ? undefined : parseClientItemId(body.id, kind);
+  if (invalid(body.id, id)) return fail("Invalid payload: id");
+  return { ok: true, value: { id, kind, name, role, mealTypes, available: body.available as boolean | undefined, owner } };
 }
 
 export type SupplyUpdate = {
@@ -129,6 +148,9 @@ export type SupplyUpdate = {
   name?: string;
   role?: IngredientRole;
   mealTypes?: MealType[];
+  /** null clears the value. */
+  kcalPer100g?: number | null;
+  kcalSource?: string | null;
 };
 
 export function parseSupplyUpdate(raw: unknown): Parsed<SupplyUpdate> {
@@ -142,7 +164,14 @@ export function parseSupplyUpdate(raw: unknown): Parsed<SupplyUpdate> {
     return fail("Invalid payload: name, role or mealTypes");
   }
   if (body.available !== undefined && typeof body.available !== "boolean") return fail("Invalid payload: available");
-  return { ok: true, value: { id, name, role, mealTypes, available: body.available as boolean | undefined } };
+  const kcalPer100g = body.kcalPer100g === undefined ? undefined : kcal(body.kcalPer100g);
+  if (body.kcalPer100g !== undefined && kcalPer100g === undefined) return fail("Invalid payload: kcalPer100g");
+  const kcalSource = body.kcalSource === null ? null : text(body.kcalSource, MAX_SOURCE);
+  if (invalid(body.kcalSource, kcalSource)) return fail("Invalid payload: kcalSource");
+  return {
+    ok: true,
+    value: { id, name, role, mealTypes, available: body.available as boolean | undefined, kcalPer100g, kcalSource },
+  };
 }
 
 export function parseMealLog(raw: unknown, owner: string): Parsed<MealLogEntry> {
@@ -201,6 +230,8 @@ export function parseLeftoverDecision(raw: unknown, owner: string): Parsed<Lefto
     return fail("Invalid leftover decision payload");
   }
   const readyMealId = text(body.readyMealId, MAX_ID);
+  const newReadyMealId = body.newReadyMealId === undefined ? undefined : parseClientItemId(body.newReadyMealId, "ready_meal");
+  if (invalid(body.newReadyMealId, newReadyMealId)) return fail("Invalid leftover decision payload");
   const customName = text(body.customName, MAX_NAME);
   const mainIngredient = text(body.mainIngredient, MAX_NAME);
   const protein = text(body.protein, MAX_NAME);
@@ -214,7 +245,7 @@ export function parseLeftoverDecision(raw: unknown, owner: string): Parsed<Lefto
   }
   return {
     ok: true,
-    value: { hadLeftovers: body.hadLeftovers, source, mealType, readyMealId, customName, mainIngredient, protein, owner },
+    value: { hadLeftovers: body.hadLeftovers, source, mealType, readyMealId, newReadyMealId, customName, mainIngredient, protein, owner },
   };
 }
 

@@ -10,8 +10,8 @@ import {
   AddSupplyInput,
   CreateSavedRecipeInput,
   KitchenCatalogue,
-  MealType,
   SavedRecipe,
+  SupplyUpdates,
   UpdateSavedRecipeInput,
 } from "@/lib/types";
 import React from "react";
@@ -31,11 +31,7 @@ interface AppModalsProps {
   onOpenAddSupply: () => void;
   onSeedStarterIngredients?: () => Promise<void> | void;
   onToggleAvailability: (id: string, kind: "ingredient" | "ready_meal", available: boolean) => void;
-  onUpdateSupply?: (
-    id: string,
-    kind: "ingredient" | "ready_meal",
-    updates: { name: string; role?: "Main" | "Protein" | "Supplementary"; mealTypes: MealType[] }
-  ) => Promise<void>;
+  onUpdateSupply?: (id: string, kind: "ingredient" | "ready_meal", updates: SupplyUpdates) => Promise<void>;
   onDeleteSupply: (id: string, kind: "ingredient" | "ready_meal", name?: string) => void;
   isPersonalHubOpen: boolean;
   personalHubTab: PersonalHubTab;

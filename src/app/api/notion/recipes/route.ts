@@ -8,6 +8,7 @@ import {
 } from "@/lib/db-recipes";
 import { getSessionAccount } from "@/lib/owner-authorization";
 import { NextRequest, NextResponse } from "next/server";
+import { writeResponse } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
     const result = await createDbSavedRecipe(parsed.value, account);
-    return NextResponse.json(result);
+    return writeResponse(result);
   } catch (error) {
     console.error("API error creating saved recipe:", error);
     return NextResponse.json(
@@ -65,7 +66,7 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    return NextResponse.json(result);
+    return writeResponse(result);
   } catch (error) {
     console.error("API error updating saved recipe:", error);
     return NextResponse.json(
@@ -94,7 +95,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     const result = await deleteDbSavedRecipe(id, account);
-    return NextResponse.json(result);
+    return writeResponse(result);
   } catch (error) {
     console.error("API error deleting saved recipe:", error);
     return NextResponse.json(

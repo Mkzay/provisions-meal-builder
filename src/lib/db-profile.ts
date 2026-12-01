@@ -108,9 +108,9 @@ export async function saveDbMealProfile(
     `;
 
     return { success: true, profile: optimisticProfile };
-  } catch {
-    console.error("Error saving meal profile to Postgres");
-    return { success: false, profile: optimisticProfile };
+  } catch (error) {
+    console.error("Error saving meal profile to Postgres", error);
+    throw error;
   }
 }
 
@@ -184,9 +184,9 @@ export async function addDbWeightLogEntry(
         createdAt: r.created_at ? new Date(r.created_at).toISOString() : undefined,
       },
     };
-  } catch {
-    console.error("Error adding weight log to Postgres");
-    return { success: false };
+  } catch (error) {
+    console.error("Error adding weight log to Postgres", error);
+    throw error;
   }
 }
 
@@ -209,8 +209,8 @@ export async function deleteDbWeightLogEntry(
     `;
 
     return { success: true };
-  } catch {
-    console.error("Error deleting weight log from Postgres");
-    return { success: false };
+  } catch (error) {
+    console.error("Error deleting weight log from Postgres", error);
+    throw error;
   }
 }

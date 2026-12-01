@@ -2,8 +2,9 @@
 
 import { ModalShell } from "@/components/ModalShell";
 import { Check, PencilSimple, X } from "@/components/icons";
-import { MealType } from "@/lib/types";
+import { MealType, SupplyUpdates } from "@/lib/types";
 import React, { useState } from "react";
+import { CaloriesField, CaloriesValue, parseCaloriesText } from "./CaloriesField";
 
 const ALL_MEAL_TYPES: MealType[] = ["Breakfast", "Lunch", "Dinner", "Snack"];
 const ROLES: Array<"Main" | "Protein" | "Supplementary"> = ["Main", "Protein", "Supplementary"];
@@ -14,17 +15,15 @@ export interface EditSupplyItem {
   kind: "ingredient" | "ready_meal";
   role?: string;
   mealTypes: MealType[];
+  kcalPer100g?: number;
+  kcalSource?: string;
 }
 
 interface EditSupplyModalProps {
   isOpen: boolean;
   item: EditSupplyItem | null;
   onClose: () => void;
-  onSave: (
-    id: string,
-    kind: "ingredient" | "ready_meal",
-    updates: { name: string; role?: "Main" | "Protein" | "Supplementary"; mealTypes: MealType[] }
-  ) => Promise<void>;
+  onSave: (id: string, kind: "ingredient" | "ready_meal", updates: SupplyUpdates) => Promise<void>;
 }
 
 const EditSupplyModalBody: React.FC<EditSupplyModalProps & { item: EditSupplyItem }> = ({
@@ -37,6 +36,11 @@ const EditSupplyModalBody: React.FC<EditSupplyModalProps & { item: EditSupplyIte
   const [role, setRole] = useState<"Main" | "Protein" | "Supplementary">((item.role as "Main" | "Protein" | "Supplementary") || "Main");
   const [mealTypes, setMealTypes] = useState<MealType[]>(item.mealTypes.length > 0 ? item.mealTypes : ["Lunch", "Dinner"]);
   const [isSaving, setIsSaving] = useState(false);
+  const [calories, setCalories] = useState<CaloriesValue>({
+    text: item.kcalPer100g !== undefined ? String(item.kcalPer100g) : "",
+    source: item.kcalSource && item.kcalSource !== "Entered by you" ? item.kcalSource : undefined,
+  });
+  const kcal = parseCaloriesText(calories.text);
 
 
   if (!isOpen || !item) return null;
@@ -53,13 +57,16 @@ const EditSupplyModalBody: React.FC<EditSupplyModalProps & { item: EditSupplyIte
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || mealTypes.length === 0 || isSaving) return;
+    if (!name.trim() || mealTypes.length === 0 || isSaving || kcal === undefined) return;
     setIsSaving(true);
+    // Only send energy when it changed, so an edit to the name never touches it.
+    const energyChanged = (kcal ?? undefined) !== item.kcalPer100g || (kcal !== null && calories.source !== item.kcalSource && !!calories.source);
     try {
       await onSave(item.id, item.kind, {
         name: name.trim(),
         role: item.kind === "ingredient" ? role : undefined,
         mealTypes,
+        ...(energyChanged ? { kcalPer100g: kcal, kcalSource: kcal === null ? null : calories.source ?? "Entered by you" } : {}),
       });
       onClose();
     } catch (err) {
@@ -88,7 +95,7 @@ const EditSupplyModalBody: React.FC<EditSupplyModalProps & { item: EditSupplyIte
                   Edit {item.kind === "ready_meal" ? "Ready Meal" : "Food Staple"}
                 </h3>
                 <p className="text-xs text-stone-500 dark:text-stone-400 font-semibold">
-                  Update name, meal times or category
+                  Update name, meal times, category or calories
                 </p>
               </div>
             </div>
@@ -168,6 +175,8 @@ const EditSupplyModalBody: React.FC<EditSupplyModalProps & { item: EditSupplyIte
               </div>
             </div>
 
+            <CaloriesField value={calories} onChange={setCalories} searchText={name} />
+
             {/* Actions */}
             <div className="pt-2 flex justify-end gap-2">
               <button
@@ -179,7 +188,7 @@ const EditSupplyModalBody: React.FC<EditSupplyModalProps & { item: EditSupplyIte
               </button>
               <button
                 type="submit"
-                disabled={isSaving || !name.trim() || mealTypes.length === 0}
+                disabled={isSaving || !name.trim() || mealTypes.length === 0 || kcal === undefined}
                 className="inline-flex items-center justify-center min-h-11 px-5 py-2 rounded-xl border-2 border-stone-900 dark:border-stone-950 bg-emerald-300 dark:bg-emerald-400 hover:bg-emerald-400 dark:hover:bg-emerald-300 text-stone-900 dark:text-stone-950 text-xs font-black shadow-brutal-xs active:translate-x-0.5 active:translate-y-0.5 transition-all disabled:opacity-50"
               >
                 {isSaving ? "Saving..." : "Save Changes"}

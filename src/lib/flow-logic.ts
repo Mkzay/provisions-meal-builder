@@ -55,7 +55,7 @@ export function resolveLeftoverAction(
       newReadyMeal: {
         name: suggestedName,
         mealType: decision.mealType,
-        owner: decision.owner || "Esther",
+        owner: decision.owner || "User",
         available: true,
       },
     };

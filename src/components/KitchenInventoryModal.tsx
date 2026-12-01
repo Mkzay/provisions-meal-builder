@@ -12,7 +12,7 @@ import {
   TrashSimple,
   X,
 } from "@/components/icons";
-import { Ingredient, MealType, ReadyMeal } from "@/lib/types";
+import { Ingredient, MealType, ReadyMeal, SupplyUpdates } from "@/lib/types";
 import React, { useMemo, useState } from "react";
 import { EditSupplyModal } from "./EditSupplyModal";
 
@@ -22,11 +22,7 @@ interface KitchenInventoryModalProps {
   ingredients: Ingredient[];
   readyMeals: ReadyMeal[];
   onToggleAvailability: (id: string, kind: "ingredient" | "ready_meal", available: boolean) => void;
-  onUpdateSupply?: (
-    id: string,
-    kind: "ingredient" | "ready_meal",
-    updates: { name: string; role?: "Main" | "Protein" | "Supplementary"; mealTypes: MealType[] }
-  ) => Promise<void>;
+  onUpdateSupply?: (id: string, kind: "ingredient" | "ready_meal", updates: SupplyUpdates) => Promise<void>;
   onDeleteSupply: (id: string, kind: "ingredient" | "ready_meal", name?: string) => void;
   onOpenAddSupply: () => void;
   onOpenFoodIdeas?: () => void;
@@ -44,6 +40,8 @@ interface InventoryRowItem {
   role?: string;
   mealTypes: MealType[];
   available: boolean;
+  kcalPer100g?: number;
+  kcalSource?: string;
 }
 
 export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
@@ -68,10 +66,10 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
   const allItems: InventoryRowItem[] = useMemo(() => {
     const list: InventoryRowItem[] = [];
     readyMeals.forEach((m) => {
-      list.push({ id: m.id, name: m.name, kind: "ready_meal", role: "Ready Meal", mealTypes: m.mealTypes, available: m.available });
+      list.push({ id: m.id, name: m.name, kind: "ready_meal", role: "Ready Meal", mealTypes: m.mealTypes, available: m.available, kcalPer100g: m.kcalPer100g, kcalSource: m.kcalSource });
     });
     ingredients.forEach((ing) => {
-      list.push({ id: ing.id, name: ing.name, kind: "ingredient", role: ing.role, mealTypes: ing.mealTypes, available: ing.available });
+      list.push({ id: ing.id, name: ing.name, kind: "ingredient", role: ing.role, mealTypes: ing.mealTypes, available: ing.available, kcalPer100g: ing.kcalPer100g, kcalSource: ing.kcalSource });
     });
     return list;
   }, [ingredients, readyMeals]);
@@ -262,6 +260,11 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <span className="text-xs text-stone-500 dark:text-stone-400 font-medium truncate">{item.mealTypes.join(" • ")}</span>
+                        {item.kcalPer100g !== undefined && (
+                          <span className="shrink-0 text-xs font-bold text-stone-700 dark:text-stone-300" title={item.kcalSource}>
+                            · {Math.round(item.kcalPer100g)} kcal/100 g
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>

@@ -125,7 +125,7 @@ export const ProfileMetricsInputs: React.FC<ProfileMetricsInputsProps> = ({
         </div>
 
         <p className="text-xs text-stone-600 dark:text-stone-400 leading-snug">
-          Stored in your profile. No derived BMI or calories calculated.
+          Stored in your profile. The app never works out a BMI or a calorie target from it.
         </p>
 
         {heightUnit === "cm" ? (

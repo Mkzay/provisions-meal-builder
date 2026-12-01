@@ -17,7 +17,7 @@ export async function GET() {
     console.error("API error fetching catalogue:", error);
     return NextResponse.json(
       { error: "Failed to fetch catalogue" },
-      { status: 500 }
+      { status: 503, headers: NO_STORE }
     );
   }
 }

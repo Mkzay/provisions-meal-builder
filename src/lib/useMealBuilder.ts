@@ -1,15 +1,52 @@
 import { getDefaultMealTypeByHour, getAvailableMains, getAvailableReadyMeals } from "./flow-logic";
-import { applyOptimisticLeftover, attachRatingToQueuedLog, getOfflineOutbox, loadCachedCatalogue, queueOfflineMutation, replayOfflineMutations, replayTarget, saveCachedCatalogue, saveOfflineOutbox } from "./offline-storage";
+import { applyOptimisticLeftover, attachRatingToQueuedLog, getOfflineOutbox, loadCachedCatalogue, newItemId, queueOfflineMutation, replayOfflineMutations, replayTarget, saveCachedCatalogue, saveOfflineOutbox } from "./offline-storage";
 import { findBestPairings } from "./pairings";
 import { suggestNutrientAwareCombo } from "./nutrient-curation";
 import { getClientProfileCached } from "./profile-storage";
 import { SEED_CATALOGUE } from "./seed-data";
-import { AddSupplyInput, EMPTY_CATALOGUE, Ingredient, IngredientRole, KitchenCatalogue, LeftoverDecision, MealLogEntry, MealRating, MealSource, MealType, NutrientTag, PairingResult, RatedMealRecord, ReadyMeal, SavedRecipe } from "./types";
+import { AddSupplyInput, EMPTY_CATALOGUE, Ingredient, SupplyUpdates, KitchenCatalogue, LeftoverDecision, MealLogEntry, MealRating, MealSource, MealType, NutrientTag, PairingResult, RatedMealRecord, ReadyMeal, SavedRecipe } from "./types";
 import { canRetryLater, describeFailure, restoreAt, SAVED_ON_DEVICE_MESSAGE, sendJson } from "./api-client";
 import { showToast } from "./toast";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSyncStatus } from "./useSyncStatus";
+
+/** Applies an edit to an item on screen, turning a cleared energy value into "not set". */
+function applySupplyUpdates<T extends Ingredient | ReadyMeal>(item: T, updates: SupplyUpdates): T {
+  const { kcalPer100g, kcalSource, ...rest } = updates;
+  const next = { ...item, ...rest } as T;
+  if (kcalPer100g === null) {
+    delete next.kcalPer100g;
+    delete next.kcalSource;
+  } else if (kcalPer100g !== undefined) {
+    next.kcalPer100g = kcalPer100g;
+    next.kcalSource = kcalSource ?? "Entered by you";
+  }
+  return next;
+}
 
 export type FlowStep = "meal_type" | "ready_meal" | "mode_select" | "manual_pick" | "pairing" | "confirm";
+
+let replayInFlight: Promise<void> | null = null;
+
+/**
+ * Sends the changes waiting on this device, oldest first. One run at a time, so a
+ * reconnect and a tap on "Sync now" never send the same change twice.
+ */
+function replayOutbox(): Promise<void> {
+  if (replayInFlight) return replayInFlight;
+  replayInFlight = replayOfflineMutations(getOfflineOutbox(), async (entry) => {
+    const target = replayTarget(entry);
+    const result = await sendJson(target.url, target.method, target.body);
+    if (result.ok) return true;
+    if (canRetryLater(result.reason) || result.reason === "auth") return false;
+    // The server will never accept this one. Drop it so it cannot block the queue, and say so.
+    showToast({ tone: "error", message: "One change saved on this device couldn't be synced and was dropped." });
+    return true;
+  })
+    .then((remaining) => saveOfflineOutbox(remaining))
+    .finally(() => { replayInFlight = null; });
+  return replayInFlight;
+}
 
 export function useMealBuilder(owner: string = "User", nutrientPriorities?: NutrientTag[], savedRecipes?: SavedRecipe[]) {
   const [catalogue, setCatalogue] = useState<KitchenCatalogue>(() => (typeof window === "undefined" ? EMPTY_CATALOGUE : loadCachedCatalogue(owner)));
@@ -28,11 +65,16 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
   // Set when the meal was saved on this device only; a rating then rides along with it.
   const [queuedLogId, setQueuedLogId] = useState<string | undefined>();
 
+  // True while the screen shows the copy saved on this device because the latest couldn't be loaded.
+  const [catalogueLoadFailed, setCatalogueLoadFailed] = useState(false);
+  const { isOnline, pendingChanges } = useSyncStatus();
+
   useEffect(() => {
     fetch("/api/notion/catalogue")
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-      .then((fresh) => { if (fresh) { setCatalogue(fresh); saveCachedCatalogue(fresh, owner); } })
-      .catch(() => showToast({ message: "Showing the kitchen saved on this device. We couldn't load the latest." }));
+      .then((fresh) => { if (fresh) { setCatalogue(fresh); saveCachedCatalogue(fresh, owner); setCatalogueLoadFailed(false); } })
+      // The sync badge says so; a toast as well would repeat it.
+      .catch(() => setCatalogueLoadFailed(true));
 
     fetch("/api/notion/log")
       .then((res) => (res.ok ? res.json() : null))
@@ -40,22 +82,28 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
       .catch(() => { /* Past ratings only tune suggestions; the app works without them. */ });
   }, [owner]);
 
+  // Always the latest refresh, for the reconnect handler below (registered once).
+  const refreshAfterSync = useRef<() => void>(() => {});
   useEffect(() => {
-    const replay = async () => {
-      const remaining = await replayOfflineMutations(getOfflineOutbox(), async (entry) => {
-        const target = replayTarget(entry);
-        const result = await sendJson(target.url, target.method, target.body);
-        if (result.ok) return true;
-        if (canRetryLater(result.reason) || result.reason === "auth") return false;
-        // The server will never accept this one. Drop it so it cannot block the queue, and say so.
-        showToast({ tone: "error", message: "One change saved on this device couldn't be synced and was dropped." });
-        return true;
-      });
-      saveOfflineOutbox(remaining);
+    refreshAfterSync.current = () => {
+      fetch("/api/notion/catalogue")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((fresh: KitchenCatalogue | null) => { if (fresh) { setCatalogue(fresh); saveCachedCatalogue(fresh, owner); setCatalogueLoadFailed(false); } })
+        .catch(() => { /* Still offline: the badge keeps saying so. */ });
     };
-    void replay();
-    window.addEventListener("online", replay);
-    return () => window.removeEventListener("online", replay);
+  }, [owner]);
+
+  // Sends what waited on this device, then loads the kitchen as the server now has it.
+  const syncNow = (): Promise<void> => replayOutbox().then(() => refreshAfterSync.current());
+  const syncNowRef = useRef(syncNow);
+  useEffect(() => { syncNowRef.current = syncNow; });
+
+  useEffect(() => {
+    // The first run only sends; the catalogue is already loading above.
+    void replayOutbox();
+    const onReconnect = () => void syncNowRef.current();
+    window.addEventListener("online", onReconnect);
+    return () => window.removeEventListener("online", onReconnect);
   }, []);
 
   const availableReadyMeals = getAvailableReadyMeals(catalogue.readyMeals, mealType);
@@ -71,6 +119,7 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
         const fresh: KitchenCatalogue = await res.json();
         setCatalogue(fresh);
         saveCachedCatalogue(fresh, owner);
+        setCatalogueLoadFailed(false);
         return;
       }
     } catch (e) { console.error("Refresh failed:", e); }
@@ -261,7 +310,12 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
   };
 
   const handleSubmitLeftoverDecision = async (decision: LeftoverDecision) => {
-    const payload = { ...decision, owner: decision.owner || owner };
+    const makesReadyMeal = decision.source === "Built" && decision.hadLeftovers;
+    const payload = {
+      ...decision,
+      owner: decision.owner || owner,
+      newReadyMealId: makesReadyMeal ? decision.newReadyMealId || newItemId("ready_meal") : undefined,
+    };
     const before = catalogue;
     const updated = applyOptimisticLeftover(catalogue, payload);
     setCatalogue(updated);
@@ -287,17 +341,17 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     const toMarkAvailable: string[] = [];
     const toCreate: Array<{ tempId: string; input: AddSupplyInput }> = [];
 
-    staples.forEach((staple, idx) => {
+    staples.forEach((staple) => {
       const existingIdx = nextIngredients.findIndex((i) => i.name.toLowerCase() === staple.name.toLowerCase());
       if (existingIdx >= 0) {
         if (!nextIngredients[existingIdx].available) toMarkAvailable.push(nextIngredients[existingIdx].id);
         nextIngredients[existingIdx] = { ...nextIngredients[existingIdx], available: true };
       } else {
-        const tempId = `ing-staple-${Date.now()}-${idx}`;
+        const tempId = newItemId("ingredient");
         nextIngredients.push({ ...staple, id: tempId, owner, available: true });
         toCreate.push({
           tempId,
-          input: { kind: "ingredient", name: staple.name, role: staple.role, mealTypes: staple.mealTypes, available: true },
+          input: { id: tempId, kind: "ingredient", name: staple.name, role: staple.role, mealTypes: staple.mealTypes, available: true },
         });
       }
     });
@@ -340,17 +394,18 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
   const handleAddBulkSupplies = async (inputs: AddSupplyInput[]): Promise<Array<{ success: boolean; id?: string }>> => {
     if (!inputs.length) return [];
     let nextCatalogue = { ...catalogue };
-    const now = Date.now();
     const newIngredients: Ingredient[] = [];
     const newReadyMeals: ReadyMeal[] = [];
+    // Each item gets its id here, on the device, and the server keeps it.
+    const ids = inputs.map((inp) => inp.id || newItemId(inp.kind));
 
     inputs.forEach((inp, idx) => {
       const sOwner = inp.owner || owner;
       const isAvail = inp.available !== undefined ? inp.available : true;
       if (inp.kind === "ingredient") {
-        newIngredients.push({ id: `ing-${now}-${idx}`, name: inp.name, mealTypes: inp.mealTypes, role: inp.role || "Main", owner: sOwner, available: isAvail });
+        newIngredients.push({ id: ids[idx], name: inp.name, mealTypes: inp.mealTypes, role: inp.role || "Main", owner: sOwner, available: isAvail });
       } else {
-        newReadyMeals.push({ id: `ready-${now}-${idx}`, name: inp.name, mealTypes: inp.mealTypes, owner: sOwner, available: isAvail });
+        newReadyMeals.push({ id: ids[idx], name: inp.name, mealTypes: inp.mealTypes, owner: sOwner, available: isAvail });
       }
     });
 
@@ -363,11 +418,12 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     const rejectedNames: string[] = [];
     const results = await Promise.all(
       inputs.map(async (inp, idx): Promise<{ success: boolean; id?: string }> => {
-        const supplyInput = { ...inp, owner: inp.owner || owner };
-        const tempId = inp.kind === "ingredient" ? `ing-${now}-${idx}` : `ready-${now}-${idx}`;
+        const tempId = ids[idx];
+        const supplyInput = { ...inp, id: tempId, owner: inp.owner || owner };
         const result = await sendJson<{ id?: string }>("/api/notion/supplies", "POST", supplyInput);
         if (result.ok && result.data?.id) {
           const newId = result.data.id;
+          if (newId === tempId) return { success: true, id: newId };
           setCatalogue((prev) => {
             const updated = {
               ...prev,
@@ -448,15 +504,11 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     handleResetToHome();
   };
 
-  const handleUpdateSupply = async (
-    id: string,
-    kind: "ingredient" | "ready_meal",
-    updates: { name?: string; role?: IngredientRole; mealTypes?: MealType[]; available?: boolean }
-  ) => {
+  const handleUpdateSupply = async (id: string, kind: "ingredient" | "ready_meal", updates: SupplyUpdates) => {
     const nextCatalogue = {
       ...catalogue,
-      ingredients: kind === "ingredient" ? catalogue.ingredients.map((i) => (i.id === id ? { ...i, ...updates } : i)) : catalogue.ingredients,
-      readyMeals: kind === "ready_meal" ? catalogue.readyMeals.map((m) => (m.id === id ? { ...m, ...updates } : m)) : catalogue.readyMeals,
+      ingredients: kind === "ingredient" ? catalogue.ingredients.map((i) => (i.id === id ? applySupplyUpdates(i, updates) : i)) : catalogue.ingredients,
+      readyMeals: kind === "ready_meal" ? catalogue.readyMeals.map((m) => (m.id === id ? applySupplyUpdates(m, updates) : m)) : catalogue.readyMeals,
     };
     const previous = kind === "ingredient" ? catalogue.ingredients.find((i) => i.id === id) : catalogue.readyMeals.find((m) => m.id === id);
     setCatalogue(nextCatalogue);
@@ -538,7 +590,7 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
   };
 
   return {
-    catalogue, isClientReady, isSettingsOpen, setIsSettingsOpen, isNotificationOpen, setIsNotificationOpen, isAddSupplyOpen, setIsAddSupplyOpen,
+    catalogue, isClientReady, syncStatus: { isOnline, pendingChanges, showingDeviceCopy: catalogueLoadFailed }, syncNow, isSettingsOpen, setIsSettingsOpen, isNotificationOpen, setIsNotificationOpen, isAddSupplyOpen, setIsAddSupplyOpen,
     mealType, currentStep, setCurrentStep, selectedSource, selectedReadyMeal, selectedMain, selectedProtein, selectedSupplementary,
     selectedSupplementaries, setSelectedSupplementaries, pairingResult, isLeftoverModalOpen, setIsLeftoverModalOpen, isLogging,
     availableReadyMeals, availableMains, totalAvailableInMealType, handleRefreshCatalogue, handleSeedStarterIngredients,

@@ -63,7 +63,7 @@ export async function logDbMeal(
     return { success: true, id: String(rows[0].id) };
   } catch (error) {
     console.error("Error logging meal to Postgres:", error);
-    return { success: false };
+    throw error;
   }
 }
 
@@ -95,7 +95,7 @@ export async function updateDbMealRating(
     return { success: true };
   } catch (error) {
     console.error("Error updating meal rating in Postgres:", error);
-    return { success: false };
+    throw error;
   }
 }
 

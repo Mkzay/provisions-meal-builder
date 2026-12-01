@@ -1,4 +1,5 @@
 import { MealProfile, UserGoal, WeightLogEntry } from "./types";
+import { showToast } from "./toast";
 
 /**
  * Fallback instance owner name when no authenticated session owner is specified.
@@ -124,6 +125,7 @@ export async function saveClientProfile(profile: {
     return { success: true, profile: data.profile || optimisticProfile };
   } catch {
     console.error("Failed to save profile to the server");
+    showToast({ tone: "error", message: "Your profile is saved on this device, but not to your account yet. Try saving again later." });
     return {
       success: true,
       profile: optimisticProfile,

@@ -138,7 +138,7 @@ describe("Flow Logic & Leftover State Transitions", () => {
       expect(result.newReadyMeal?.name).toBe("Basmati Rice + Beef Stew");
       expect(result.newReadyMeal?.available).toBe(true);
       expect(result.newReadyMeal?.mealType).toBe("Dinner");
-      expect(result.newReadyMeal?.owner).toBe("Esther");
+      expect(result.newReadyMeal?.owner).toBe("User");
     });
 
     it("allows custom name for new ready meal when specified", () => {

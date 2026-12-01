@@ -7,6 +7,7 @@ import { BottomNavBar, NavTabId } from "@/components/BottomNavBar";
 import { CompanionNoteCard } from "@/components/CompanionNoteCard";
 import { CulinaryCompanion } from "@/components/CulinaryCompanion";
 import { DecideForMeButton } from "@/components/DecideForMeButton";
+import { SyncStatusBadge } from "@/components/SyncStatusBadge";
 import { EmptyKitchenStarterCard } from "@/components/EmptyKitchenStarterCard";
 import { GentleSafetyNet } from "@/components/GentleSafetyNet";
 import { ArrowLeft } from "@/components/icons";
@@ -88,7 +89,7 @@ function MealBuilderApp({ owner }: { owner: string }) {
   } = useSavedRecipes();
 
   const {
-    catalogue, isClientReady, isNotificationOpen, setIsNotificationOpen,
+    catalogue, isClientReady, syncStatus, syncNow, isNotificationOpen, setIsNotificationOpen,
     isAddSupplyOpen, setIsAddSupplyOpen, mealType, currentStep, setCurrentStep,
     selectedSource, selectedReadyMeal, selectedMain, selectedProtein,
     selectedSupplementary, selectedSupplementaries, pairingResult,
@@ -155,6 +156,8 @@ function MealBuilderApp({ owner }: { owner: string }) {
             onOpenWalkthrough={() => setIsWalkthroughOpen(true)}
           />
         </div>
+
+        <SyncStatusBadge {...syncStatus} onSyncNow={syncNow} />
 
         {currentStep === "meal_type" && !hasProfile && !isPromptDismissed && (
           <ProfileOnboardingBanner owner={owner} onOpenProfile={() => handleOpenPersonalHub("profile")} />

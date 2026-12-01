@@ -3,6 +3,7 @@ import { parseProfile, readJson } from "@/lib/api-validation";
 import { getSessionAccount } from "@/lib/owner-authorization";
 import { fetchDbMealProfile, saveDbMealProfile } from "@/lib/db-profile";
 import { NextRequest, NextResponse } from "next/server";
+import { writeResponse } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
     if (!result.success) {
       return NextResponse.json({ error: "Failed to save meal profile" }, { status: 500 });
     }
-    return NextResponse.json(result, { headers: NO_STORE });
+    return writeResponse(result, { headers: NO_STORE });
   } catch {
     console.error("API error saving meal profile");
     return NextResponse.json(

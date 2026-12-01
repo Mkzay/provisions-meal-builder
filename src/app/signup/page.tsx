@@ -221,7 +221,7 @@ export default function SignupPage() {
                   id="signup-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Esther"
+                  placeholder="e.g. Ada"
                   className="min-h-11 w-full px-3.5 py-2.5 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all"
                 />
               </div>

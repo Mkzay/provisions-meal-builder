@@ -64,3 +64,6 @@ export const aiDailyLimiter = createFixedWindowLimiter(60, DAY_MS);
 
 /** Failed sign-in attempts per username before a 15 minute pause. */
 export const loginFailureLimiter = createFixedWindowLimiter(5, 15 * 60 * 1000);
+
+/** Calorie lookups per signed-in account per hour (each may call USDA FoodData Central). */
+export const foodLookupLimiter = createFixedWindowLimiter(40, 60 * 60 * 1000);

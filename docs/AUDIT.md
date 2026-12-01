@@ -290,3 +290,24 @@ Checks: `npm run typecheck` 0 errors, `npm run lint` 0 errors and 0 warnings (wa
 | Lint | All 71 warnings resolved, including the 14 "set state in an effect": dialogs now mount only while open and read their starting values on mount |
 
 **How it was checked.** The signed-in app was run in the browser against mock API responses with a throwaway auth secret (never the real one or the real database), at 375, 500, 800, 1100 and 1400px, light and dark: every dialog, the full meal flow, failed saves, Undo, offline queue and replay, keyboard focus. Not checked: real Neon data, real phones, screen readers (only the markup was checked).
+
+## 15. Public product, calories, sync (2026-11-17, uncommitted on `security-hardening`)
+
+Decisions from Mkzay: Provisions is a public product; calories come from a public food database; then fix the small items from section 14.
+
+| Area | What changed | Where |
+| --- | --- | --- |
+| Product docs | PRODUCT.md and DESIGN.md rewritten for a public, multi-account product and the neo-brutalist system as built. Calories are information on an item, never a target | `PRODUCT.md`, `DESIGN.md` |
+| Calories per 100 g | Nullable `kcal_per_100g` and `kcal_source` on pantry items and ready meals. Set in the edit dialog by typing or by "Look up" (USDA FoodData Central, Foundation and SR Legacy only, per 100 g). Shown on inventory rows. Validation 0 to 950 | `src/lib/food-energy.ts`, `src/app/api/food-energy/route.ts`, `src/components/CaloriesField.tsx`, `db-supplies.ts`, `api-validation.ts` |
+| Lookup safety | Signed-in only, 40 lookups per account per hour, results cached a day, key sent in a header, only the item name leaves. `FDC_API_KEY` needed in production (free); development falls back to the shared `DEMO_KEY` | `.env.example`, `rate-limit.ts` |
+| Offline-created items | New items get their id on the device (`ing-<uuid>`, `ready-<uuid>`), the server keeps it (idempotent insert, ownership-checked), so edits and deletes queued offline reach the right item. Leftover ready meals too | `offline-storage.ts` (`newItemId`), `db-supplies.ts` (`insertWithClientId`) |
+| Sync badge | Shows when offline, when showing the device copy, or when changes are waiting, with "Sync now". Replays one run at a time and reloads the kitchen after reconnecting | `SyncStatusBadge.tsx`, `useSyncStatus.ts`, `useMealBuilder.ts` |
+| Silent failure: empty kitchen | A database error made the catalogue API answer 200 with an empty kitchen, which replaced the device copy. It now answers 503 | `db-supplies.ts`, `catalogue/route.ts` |
+| Silent failure: writes | Database errors inside write helpers returned 200 `{success:false}`, read by the app as saved, so nothing was queued. Errors now throw (5xx, queued and retried); not found answers 404 (undone with a message) | `api-response.ts`, all `src/lib/db-*.ts`, `src/app/api/notion/*` |
+| Copy | "No calorie counting" and "<name>'s instance" removed; "Esther" fallbacks replaced with neutral defaults; profile save failures now say they stayed on the device | `PersonalHubModal.tsx`, `ProfileMetricsInputs.tsx`, `flow-logic.ts`, `seed-data.ts`, `profile-storage.ts` |
+
+Tests: `src/tests/food-energy.test.ts` (lookup parsing, validation, energy updates, device ids) and an add-edit-remove case in `offline-queue.test.ts`.
+
+**Incident.** While checking this in the browser, a local preview reached the database named in `.env` through `POSTGRES_URL` (the preview config only blanked `DATABASE_URL`). As test account 990001 it made only GET requests, but the first one ran `ensureSchema()`: it added the four kcal columns and applied migration `owner-to-user-id-v1` (42 rows linked to Mkzay, 28 Esther rows left unlinked, `meal_profiles_pkey` on `owner` dropped, unique index on `user_id` created). No rows were deleted or inserted. `master` upserts profiles with `ON CONFLICT (owner)`, so if that database is production, profile saves on the live site fail until this branch is deployed or the key is restored. The preview configs now blank every database variable.
+
+**Repair and rerun (2026-12-01).** Production confirmed as the `.env` database. `npm run db:repair-early-migration -- --apply` restored `meal_profiles_pkey` on `owner` and removed the migration marker. Esther's account was then created (#16, owner name "Esther"). A local `npm run dev` on this branch, still reading `.env`, ran the migration again at 17:30 UTC: every row, including Esther's 28, is now linked, and the `owner` key is dropped again. Production now matches this branch, so the fix is to deploy it; `master` cannot save profiles until then. Local development should use a Neon branch, not production.

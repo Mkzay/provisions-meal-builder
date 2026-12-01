@@ -182,7 +182,7 @@ export async function createDbSavedRecipe(
     return { success: true, recipe: newRecipe };
   } catch (error) {
     console.error("Error creating saved recipe in Postgres:", error);
-    return { success: false };
+    throw error;
   }
 }
 
@@ -277,7 +277,7 @@ export async function updateDbSavedRecipe(
     return { success: true, recipe: updatedRecipe };
   } catch (error) {
     console.error("Error updating saved recipe in Postgres:", error);
-    return { success: false };
+    throw error;
   }
 }
 
@@ -302,6 +302,6 @@ export async function deleteDbSavedRecipe(
     return { success: true };
   } catch (error) {
     console.error("Error deleting saved recipe in Postgres:", error);
-    return { success: false };
+    throw error;
   }
 }
