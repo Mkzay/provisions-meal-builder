@@ -67,3 +67,6 @@ export const loginFailureLimiter = createFixedWindowLimiter(5, 15 * 60 * 1000);
 
 /** Calorie lookups per signed-in account per hour (each may call USDA FoodData Central). */
 export const foodLookupLimiter = createFixedWindowLimiter(40, 60 * 60 * 1000);
+
+/** "Fill in calories" batches per account per hour. Each batch looks up a few items. */
+export const foodBatchLimiter = createFixedWindowLimiter(20, 60 * 60 * 1000);

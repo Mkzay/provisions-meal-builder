@@ -15,6 +15,7 @@ import {
 import { Ingredient, MealType, ReadyMeal, SupplyUpdates } from "@/lib/types";
 import React, { useMemo, useState } from "react";
 import { EditSupplyModal } from "./EditSupplyModal";
+import { FillCaloriesItem, FillCaloriesModal } from "./FillCaloriesModal";
 
 interface KitchenInventoryModalProps {
   isOpen: boolean;
@@ -63,6 +64,8 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
   const [isSeeding, setIsSeeding] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryRowItem | null>(null);
+  // The items without calories when "Fill in calories" was opened (a fixed list for that dialog).
+  const [fillItems, setFillItems] = useState<FillCaloriesItem[] | null>(null);
 
   const allItems: InventoryRowItem[] = useMemo(() => {
     const list: InventoryRowItem[] = [];
@@ -77,6 +80,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
 
   const inStockCount = useMemo(() => allItems.filter((i) => i.available).length, [allItems]);
   const outOfStockCount = allItems.length - inStockCount;
+  const missingKcal = useMemo(() => allItems.filter((i) => i.kcalPer100g === undefined), [allItems]);
 
   const filteredItems = useMemo(() => {
     return allItems.filter((item) => {
@@ -135,6 +139,20 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
 
           {/* Search and Filters */}
           <div className="p-3.5 sm:px-6 sm:py-3 border-b-2 border-stone-900 dark:border-stone-700 bg-stone-100/90 dark:bg-stone-900/90 space-y-3 shrink-0">
+            {onUpdateSupply && missingKcal.length > 0 && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-amber-100 dark:bg-amber-950/40 px-3 py-1.5">
+                <span className="text-xs font-bold text-stone-800 dark:text-amber-100 min-w-0">
+                  {missingKcal.length === 1 ? "1 item has" : `${missingKcal.length} items have`} no calories yet
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFillItems(missingKcal.map(({ id, name, kind }) => ({ id, name, kind })))}
+                  className="inline-flex items-center justify-center min-h-11 px-3 rounded-xl border-2 border-stone-900 bg-white dark:bg-stone-800 text-xs font-black text-stone-900 dark:text-stone-100 shadow-brutal-xs shrink-0"
+                >
+                  Fill in calories
+                </button>
+              </div>
+            )}
             <input
               type="text"
               placeholder="Search pantry items (e.g. Eggs, Yam, Rice)..."
@@ -348,6 +366,10 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
             </button>
           </div>
         </ModalShell>
+
+      {fillItems && onUpdateSupply && (
+        <FillCaloriesModal items={fillItems} onClose={() => setFillItems(null)} onSave={onUpdateSupply} />
+      )}
 
       {editingItem && onUpdateSupply && (
         <EditSupplyModal

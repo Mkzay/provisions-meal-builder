@@ -521,14 +521,17 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
   };
 
   const handleUpdateSupply = async (id: string, kind: "ingredient" | "ready_meal", updates: SupplyUpdates) => {
-    const nextCatalogue = {
-      ...catalogue,
-      ingredients: kind === "ingredient" ? catalogue.ingredients.map((i) => (i.id === id ? applySupplyUpdates(i, updates) : i)) : catalogue.ingredients,
-      readyMeals: kind === "ready_meal" ? catalogue.readyMeals.map((m) => (m.id === id ? applySupplyUpdates(m, updates) : m)) : catalogue.readyMeals,
-    };
     const previous = kind === "ingredient" ? catalogue.ingredients.find((i) => i.id === id) : catalogue.readyMeals.find((m) => m.id === id);
-    setCatalogue(nextCatalogue);
-    saveCachedCatalogue(nextCatalogue, owner);
+    // Built from the latest state, so several edits in a row (Fill in calories) all stick.
+    setCatalogue((prev) => {
+      const next = {
+        ...prev,
+        ingredients: kind === "ingredient" ? prev.ingredients.map((i) => (i.id === id ? applySupplyUpdates(i, updates) : i)) : prev.ingredients,
+        readyMeals: kind === "ready_meal" ? prev.readyMeals.map((m) => (m.id === id ? applySupplyUpdates(m, updates) : m)) : prev.readyMeals,
+      };
+      saveCachedCatalogue(next, owner);
+      return next;
+    });
 
     const body = { id, ...updates };
     const result = await sendJson("/api/notion/supplies", "PATCH", body);
