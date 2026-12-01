@@ -7,6 +7,8 @@ import {
   clearFoodEnergyCache,
   kcalFromFood,
   parseFoodSearch,
+  matchStrength,
+  rankMatches,
   searchFoodEnergy,
 } from "@/lib/food-energy";
 import { newItemId } from "@/lib/offline-storage";
@@ -144,5 +146,39 @@ describe("ids made on the device", () => {
       "Sam"
     );
     expect(leftover.ok && leftover.value.newReadyMealId).toBe(readyId);
+  });
+});
+
+describe("ranking lookup matches", () => {
+  const m = (description: string, kcal = 100) => ({ fdcId: description.length, description, kcalPer100g: kcal, source: description });
+
+  it("puts the plain, cooked form of what was searched first", () => {
+    const ranked = rankMatches("white rice", [
+      m("Rice, white, puffed", 371),
+      m("Flour, rice, white, unenriched", 366),
+      m("Rice, white, long-grain, regular, enriched, cooked", 130),
+      m("Rice, brown, long-grain, cooked", 123),
+    ]);
+    expect(ranked[0].description).toBe("Rice, white, long-grain, regular, enriched, cooked");
+    expect(ranked.at(-1)?.description).toBe("Rice, brown, long-grain, cooked");
+  });
+
+  it("treats plurals as the same word and keeps USDA order on a tie", () => {
+    const ranked = rankMatches("eggs", [m("Egg, whole, raw, fresh"), m("Egg, white, raw, fresh")]);
+    expect(ranked.map((r) => r.description)).toEqual(["Egg, whole, raw, fresh", "Egg, white, raw, fresh"]);
+  });
+
+  it("doesn't penalise a processed word the person actually searched for", () => {
+    const ranked = rankMatches("rice flour", [m("Rice, white, cooked"), m("Rice flour, white, unenriched")]);
+    expect(ranked[0].description).toBe("Rice flour, white, unenriched");
+  });
+});
+
+describe("match strength", () => {
+  it("counts the searched words a match covers, ignoring filler words", () => {
+    expect(matchStrength("Fried plantain (dodo)", "Plantains, green, fried")).toBeCloseTo(2 / 3);
+    expect(matchStrength("Jollof rice with chicken and dodo", "Rice and vermicelli mix, chicken flavor")).toBeCloseTo(2 / 4);
+    expect(matchStrength("Garri", "Rice, white, cooked")).toBe(0);
+    expect(matchStrength("with and", "anything")).toBe(0);
   });
 });

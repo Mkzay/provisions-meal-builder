@@ -8,6 +8,9 @@
 
 export const FOOD_ENERGY_SOURCE = "USDA FoodData Central";
 
+/** Items per "Fill in calories" request. Small, so one request finishes well inside the function time limit. */
+export const FOOD_BATCH_SIZE = 8;
+
 export interface FoodEnergyMatch {
   fdcId: number;
   description: string;
@@ -20,7 +23,7 @@ type FdcNutrient = { nutrientId?: number; nutrientNumber?: string; unitName?: st
 type FdcFood = { fdcId?: number; description?: string; foodNutrients?: FdcNutrient[] };
 
 const MAX_QUERY = 80;
-const MAX_MATCHES = 6;
+const MAX_MATCHES = 12;
 const KJ_PER_KCAL = 4.184;
 // Energy, in order of preference: kcal (1008), Atwater specific (2048), Atwater general (2047), kJ (1062).
 const KCAL_IDS = [1008, 2048, 2047];
@@ -69,6 +72,49 @@ export function parseFoodSearch(body: unknown): FoodEnergyMatch[] {
   return matches;
 }
 
+const WORD = /[\p{L}\p{N}]+/gu;
+// Words that describe a state of the food, not the food. They don't count as a match
+// on their own, but a cooked or plain form is a better default than a dried powder.
+const PREFERRED = ["cooked", "boiled", "raw", "fresh"];
+const AVOIDED = ["dried", "dehydrated", "powder", "flour", "puffed", "babyfood", "infant", "frozen", "canned", "imitation"];
+
+function words(text: string): string[] {
+  return (text.toLowerCase().match(WORD) ?? []).map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
+}
+
+/**
+ * Puts the closest matches first. USDA's own order favours odd entries ("Rice, white,
+ * puffed" for "white rice"), so: most of the searched words present, then plain or cooked
+ * forms over dried or processed ones, then the shorter description.
+ */
+export function rankMatches(query: string, matches: FoodEnergyMatch[]): FoodEnergyMatch[] {
+  const wanted = words(query);
+  const score = (m: FoodEnergyMatch) => {
+    const have = new Set(words(m.description));
+    const hits = wanted.filter((w) => have.has(w)).length;
+    const preferred = PREFERRED.some((w) => have.has(w)) ? 1 : 0;
+    const avoided = AVOIDED.filter((w) => have.has(w) && !wanted.includes(w)).length;
+    return hits * 10 + preferred * 2 - avoided * 4;
+  };
+  return matches
+    .map((m, i) => ({ m, i, s: score(m) }))
+    .sort((a, b) => b.s - a.s || a.m.description.length - b.m.description.length || a.i - b.i)
+    .map((x) => x.m);
+}
+
+const FILLER = new Set(["with", "and", "or", "of", "in", "on", "the", "a", "for"]);
+
+/**
+ * Share of the searched words (ignoring "with", "and"...) found in a match, 0 to 1.
+ * "Fill in calories" only preselects a match that covers more than half of them.
+ */
+export function matchStrength(query: string, description: string): number {
+  const wanted = words(query).filter((w) => !FILLER.has(w));
+  if (wanted.length === 0) return 0;
+  const have = new Set(words(description));
+  return wanted.filter((w) => have.has(w)).length / wanted.length;
+}
+
 export type FoodEnergyResult =
   | { ok: true; matches: FoodEnergyMatch[] }
   | { ok: false; reason: "not_configured" | "unavailable" };
@@ -96,7 +142,7 @@ export async function searchFoodEnergy(
   const url = new URL("https://api.nal.usda.gov/fdc/v1/foods/search");
   url.searchParams.set("query", query);
   url.searchParams.set("dataType", "Foundation,SR Legacy");
-  url.searchParams.set("pageSize", "15");
+  url.searchParams.set("pageSize", "25");
 
   try {
     const res = await (options.fetchImpl ?? fetch)(url, {
@@ -106,7 +152,7 @@ export async function searchFoodEnergy(
       cache: "no-store",
     });
     if (!res.ok) return { ok: false, reason: "unavailable" };
-    const matches = parseFoodSearch(await res.json());
+    const matches = rankMatches(query, parseFoodSearch(await res.json()));
     if (cache.size >= MAX_CACHED) {
       const oldest = cache.keys().next().value;
       if (oldest !== undefined) cache.delete(oldest);
