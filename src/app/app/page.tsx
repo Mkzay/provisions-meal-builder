@@ -28,6 +28,7 @@ import { PulsingLogoLoader } from "@/components/PulsingLogoLoader";
 import { ReadyMealHero } from "@/components/ReadyMealHero";
 import { getAvailableMains, getAvailableReadyMeals, getDefaultMealTypeByHour } from "@/lib/flow-logic";
 import { fetchClientProfile, getClientProfileCached, hasProfilePromptBeenDismissed } from "@/lib/profile-storage";
+import { getRememberedOwner, rememberOwner } from "@/lib/offline-storage";
 import { MealProfile } from "@/lib/types";
 import { useMealBuilder } from "@/lib/useMealBuilder";
 import { useSavedRecipes } from "@/lib/useSavedRecipes";
@@ -43,14 +44,48 @@ const KITCHEN_LOADER = (
 export default function MealBuilderAppPage() {
   const { data: session, status } = useSession();
   const owner = session?.user?.ownerName || session?.user?.name || "";
+  // Set when the session can't be checked because there's no connection.
+  const [offlineOwner, setOfflineOwner] = useState<string | null>(null);
 
   useEffect(() => {
-    if (status === "unauthenticated") window.location.replace("/login");
+    if (status === "authenticated" && owner) rememberOwner(owner);
+  }, [status, owner]);
+
+  useEffect(() => {
+    if (status !== "unauthenticated") return;
+    let active = true;
+    // "Unauthenticated" also means "couldn't reach the server". Ask again to tell them apart.
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((s) => {
+        if (!active) return;
+        if (s?.user) window.location.reload();
+        else window.location.replace("/login");
+      })
+      .catch(() => {
+        if (!active) return;
+        // Offline: open the kitchen saved on this device, if this device has one.
+        const remembered = getRememberedOwner();
+        if (remembered) setOfflineOwner(remembered);
+        else window.location.replace("/login");
+      });
+    return () => {
+      active = false;
+    };
   }, [status]);
 
+  useEffect(() => {
+    if (!offlineOwner) return;
+    // Back online: load again so the session is checked properly.
+    const onOnline = () => window.location.reload();
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [offlineOwner]);
+
   // Nothing is read, cached or fetched until we know whose kitchen this is.
-  if (status !== "authenticated" || !owner) return KITCHEN_LOADER;
-  return <MealBuilderApp key={owner} owner={owner} />;
+  if (status === "authenticated" && owner) return <MealBuilderApp key={owner} owner={owner} />;
+  if (offlineOwner) return <MealBuilderApp key={offlineOwner} owner={offlineOwner} />;
+  return KITCHEN_LOADER;
 }
 
 function MealBuilderApp({ owner }: { owner: string }) {
@@ -138,11 +173,10 @@ function MealBuilderApp({ owner }: { owner: string }) {
         owner={owner}
         mealType={mealType}
         onOpenNotification={() => setIsNotificationOpen(true)}
-        onOpenProfile={() => handleOpenPersonalHub("profile")}
         onOpenWalkthrough={() => setIsWalkthroughOpen(true)}
       />
 
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6">
+      <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-3 sm:py-6">
         {/* Desktop Header */}
         <div className="hidden sm:block">
           <AppHeader
@@ -176,8 +210,8 @@ function MealBuilderApp({ owner }: { owner: string }) {
           </div>
         )}
 
-        <div className="flex flex-col lg:flex-row gap-8 items-start mt-2">
-          <div className="hidden lg:block">
+        <div className="flex flex-col gap-6 mt-2 lg:grid lg:items-start lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_19rem] xl:gap-8 2xl:grid-cols-[21rem_minmax(0,1fr)_23rem]">
+          <div className="hidden lg:block min-w-0">
             <KitchenSidebar
               readyMeals={catalogue.readyMeals}
               ingredients={catalogue.ingredients}
@@ -194,7 +228,7 @@ function MealBuilderApp({ owner }: { owner: string }) {
             />
           </div>
 
-          <main className="flex-1 w-full min-w-0 max-w-3xl lg:max-w-4xl mx-auto">
+          <main className="w-full min-w-0">
             <div className="block xl:hidden mb-4">
               <CompanionNoteCard mealType={mealType} owner={owner} isDismissible={true} />
             </div>
@@ -310,7 +344,7 @@ function MealBuilderApp({ owner }: { owner: string }) {
           </main>
 
           {/* Right Desktop Companion: Live Plate & Culinary Notes */}
-          <div className="hidden xl:block">
+          <div className="hidden xl:block min-w-0 xl:sticky xl:top-6">
             <CulinaryCompanion
               mealType={mealType}
               source={selectedSource}

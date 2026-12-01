@@ -14,6 +14,7 @@ import { getClientProfileCached } from "@/lib/profile-storage";
 import confetti from "canvas-confetti";
 import { motion } from "framer-motion";
 import React, { useState } from "react";
+import { KcalTag } from "@/components/KcalTag";
 
 interface MealConfirmationProps {
   mealType: MealType;
@@ -151,12 +152,14 @@ export const MealConfirmation: React.FC<MealConfirmationProps> = ({
               <span className="px-3.5 py-2 rounded-2xl bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 text-xs font-black text-stone-900 dark:text-stone-100 shadow-brutal-sm dark:shadow-brutal-dark-sm flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border border-stone-900 dark:border-stone-700" />
                 <span>{mainIngredient.name}</span>
+                <KcalTag kcalPer100g={mainIngredient.kcalPer100g} source={mainIngredient.kcalSource} />
               </span>
             )}
             {protein && (
               <span className="px-3.5 py-2 rounded-2xl bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 text-xs font-black text-stone-900 dark:text-stone-100 shadow-brutal-sm dark:shadow-brutal-dark-sm flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border border-stone-900 dark:border-stone-700" />
                 <span>{protein.name}</span>
+                <KcalTag kcalPer100g={protein.kcalPer100g} source={protein.kcalSource} />
               </span>
             )}
             {allSupps.map((supp) => (
@@ -166,6 +169,7 @@ export const MealConfirmation: React.FC<MealConfirmationProps> = ({
               >
                 <span className="w-2.5 h-2.5 rounded-full bg-purple-400 border border-stone-900 dark:border-stone-700" />
                 <span>{supp.name}</span>
+                <KcalTag kcalPer100g={supp.kcalPer100g} source={supp.kcalSource} />
               </span>
             ))}
           </div>

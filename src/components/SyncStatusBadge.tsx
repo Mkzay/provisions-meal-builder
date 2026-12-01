@@ -56,7 +56,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({ isOnline, pend
             {isOnline ? <CloudArrowUp size={18} weight="bold" aria-hidden /> : <CloudSlash size={18} weight="bold" aria-hidden />}
             {title}
           </span>
-          <span className="flex-1 min-w-[12rem] text-xs font-semibold text-stone-700 dark:text-stone-300">{detail}</span>
+          <span className="basis-full sm:basis-auto sm:flex-1 sm:min-w-[12rem] text-xs font-semibold text-stone-700 dark:text-stone-300">{detail}</span>
           {isOnline && (
             <button
               type="button"

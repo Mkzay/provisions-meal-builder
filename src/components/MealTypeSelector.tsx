@@ -21,6 +21,9 @@ interface MealTypeSelectorProps {
   mealsPerDay?: number;
 }
 
+/** On wide screens every meal sits in one row. Static class names so Tailwind generates them. */
+const WIDE_COLUMNS: Record<number, string> = { 2: "2xl:grid-cols-2", 3: "2xl:grid-cols-3", 4: "2xl:grid-cols-4" };
+
 export const MealTypeSelector: React.FC<MealTypeSelectorProps> = ({
   selectedType,
   onSelect,
@@ -166,7 +169,7 @@ export const MealTypeSelector: React.FC<MealTypeSelectorProps> = ({
       </div>
 
       {/* Responsive Grid: 2 Columns for all plans (3-meal plan places 2 on top, 3rd card spans full width) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-5">
+      <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-5 ${WIDE_COLUMNS[visibleOptions.length] ?? ""}`}>
         {visibleOptions.map((opt, index) => {
           const isSelected = selectedType === opt.type;
           const isNow = currentSuggested === opt.type;
@@ -188,7 +191,7 @@ export const MealTypeSelector: React.FC<MealTypeSelectorProps> = ({
               className={`relative flex flex-col justify-between p-5 sm:p-6 rounded-3xl border-[2.5px] border-stone-900 text-left overflow-hidden transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-stone-900 focus-visible:ring-offset-2 ${
                 opt.cardBg
               } ${
-                isThirdInThree ? "sm:col-span-2 w-full" : ""
+                isThirdInThree ? "sm:col-span-2 2xl:col-span-1 w-full" : ""
               } ${
                 isSelected
                   ? "shadow-[6px_6px_0px_#1C1917] dark:shadow-[6px_6px_0px_#000000] ring-2 ring-stone-900 dark:ring-amber-400/40 -translate-y-1"

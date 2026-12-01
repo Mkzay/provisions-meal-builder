@@ -70,10 +70,18 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakart
 const fraunces = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-fraunces", display: "swap" });
 
 export const viewport: Viewport = {
-  themeColor: "#FDFBF7",
+  // Matches the page background, so the status bar and browser chrome blend in.
+  // ThemeProvider rewrites these when someone picks a theme in the app.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FDFBF7" },
+    { media: "(prefers-color-scheme: dark)", color: "#141210" },
+  ],
+  colorScheme: "light dark",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // Android: the keyboard shrinks the layout, as it does on iOS.
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({
@@ -89,7 +97,7 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var s=localStorage.getItem('provisions-theme');var p=window.matchMedia('(prefers-color-scheme: dark)').matches;if(s==='dark'||(s!=='light'&&p)){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}else{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';}}catch(e){}`,
+            __html: `try{var s=localStorage.getItem('provisions-theme');var p=window.matchMedia('(prefers-color-scheme: dark)').matches;if(s==='dark'||(s!=='light'&&p)){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}else{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';}if(s==='dark'||s==='light'){document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.setAttribute('content',s==='dark'?'#141210':'#FDFBF7');m.removeAttribute('media');});}}catch(e){}`,
           }}
         />
       </head>

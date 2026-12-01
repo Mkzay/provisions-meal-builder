@@ -2,6 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+  /* No gray/blue flash on tap: every control has its own :active feedback. */
+  -webkit-tap-highlight-color: transparent;
+  /* No font inflation when the phone turns to landscape. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html,
+body {
+  /* No pull-to-refresh or page rubber-band behind the app's own scrolling. */
+  overscroll-behavior-y: none;
+}
+
 :root {
   --background: #FDFBF7;
   --foreground: #1C1917;
@@ -24,9 +38,18 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-family: var(--font-jakarta), system-ui, sans-serif;
+}
+
+/* Long-press on a control must not select its label or open the callout.
+   Text that is content (meal names, notes, messages) stays selectable. */
+button,
+[role="button"],
+[role="tab"],
+nav a,
+label {
   user-select: none;
+  -webkit-user-select: none;
   -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .dark body,
@@ -110,13 +133,14 @@ input, textarea, [contenteditable="true"] {
   -webkit-user-select: text;
 }
 
-/* Eliminate mobile tap delay for snappy app-like responsiveness */
-button, a, input, select, textarea {
+/* No 300ms double-tap wait before a tap counts. */
+button, a, [role="button"], input, select, textarea, label {
   touch-action: manipulation;
 }
 
-/* Eliminate iOS Safari auto-zoom on input focus */
-@media screen and (max-width: 768px) {
+/* iOS zooms into any field under 16px and doesn't zoom back. Covers phones and
+   touch tablets wider than 768px (iPad), not just narrow screens. */
+@media screen and (max-width: 768px), (pointer: coarse) {
   input, select, textarea {
     font-size: 16px !important;
   }

@@ -115,7 +115,7 @@ function LoginForm() {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 bg-[#FAF8F5] dark:bg-[#141210] overflow-hidden select-none">
+    <div className="relative min-h-[100svh] flex flex-col items-center justify-center p-3 sm:p-6 bg-[#FAF8F5] dark:bg-[#141210] overflow-hidden select-none">
       {/* 1. Transparent Culinary Backdrop SVG */}
       <CulinaryBackdropSvg />
 
@@ -351,7 +351,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5] dark:bg-[#141210]">
+        <div className="min-h-[100svh] flex items-center justify-center bg-[#FAF8F5] dark:bg-[#141210]">
           <div className="w-8 h-8 rounded-full border-[3px] border-stone-900 dark:border-amber-400 border-t-transparent animate-spin" />
         </div>
       }
