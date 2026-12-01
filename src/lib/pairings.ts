@@ -339,8 +339,8 @@ export function getCleanUpFootprint(
  */
 export function getFirstStepKickoff(
   main?: Ingredient,
-  protein?: Ingredient,
-  supplementary?: Ingredient | Ingredient[]
+  _protein?: Ingredient,
+  _supplementary?: Ingredient | Ingredient[]
 ): string {
   if (!main) return "Grab a plate and head to the counter.";
 

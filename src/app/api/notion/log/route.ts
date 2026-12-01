@@ -1,31 +1,26 @@
 import { auth } from "@/auth";
-import { getSessionOwner } from "@/lib/owner-authorization";
+import { parseMealLog, parseRatingUpdate, readJson } from "@/lib/api-validation";
+import { getSessionAccount } from "@/lib/owner-authorization";
 import {
   fetchDbOwnerMealRatings,
   logDbMeal,
   updateDbMealRating,
 } from "@/lib/db-meal-log";
-import { MealLogEntry, MealRating } from "@/lib/types";
 import { NextRequest, NextResponse } from "next/server";
+import { writeResponse } from "@/lib/api-response";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await auth();
-    const owner = getSessionOwner(session);
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const body = (await req.json()) as MealLogEntry;
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    if (!body || !body.mealType || !body.source) {
-      return NextResponse.json(
-        { error: "Missing required meal fields (mealType, source)" },
-        { status: 400 }
-      );
-    }
+    const parsed = parseMealLog(await readJson(req), account.ownerName);
+    if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-    body.owner = owner;
-
-    const result = await logDbMeal(body);
-    return NextResponse.json(result);
+    const result = await logDbMeal(parsed.value, account);
+    return writeResponse(result);
   } catch (error) {
     console.error("API error logging meal:", error);
     return NextResponse.json(
@@ -37,22 +32,14 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const session = await auth();
-    const owner = getSessionOwner(session);
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const body = await req.json();
-    const { id, rating } = body as { id: string; rating: MealRating };
+    const parsed = parseRatingUpdate(await readJson(req));
+    if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-    if (!id || !rating || !["Liked", "Neutral", "Disliked"].includes(rating)) {
-      return NextResponse.json(
-        { error: "Invalid payload: id and valid rating (Liked, Neutral, Disliked) required" },
-        { status: 400 }
-      );
-    }
-
-    const result = await updateDbMealRating(id, rating, owner);
-    return NextResponse.json(result);
+    const result = await updateDbMealRating(parsed.value.id, parsed.value.rating, account);
+    return writeResponse(result);
   } catch (error) {
     console.error("API error updating meal rating:", error);
     return NextResponse.json(
@@ -62,17 +49,17 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
-export async function GET(req: NextRequest) {
+/** Ratings always belong to the signed-in account. No query parameter can change that. */
+export async function GET() {
   try {
-    const session = await auth();
-    const owner = getSessionOwner(session);
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const { searchParams } = new URL(req.url);
-    const targetOwner = searchParams.get("owner") || owner;
-
-    const ratings = await fetchDbOwnerMealRatings(targetOwner);
-    return NextResponse.json({ ratings });
+    const ratings = await fetchDbOwnerMealRatings(account);
+    return NextResponse.json(
+      { ratings },
+      { headers: { "Cache-Control": "private, no-cache, no-store, must-revalidate" } }
+    );
   } catch (error) {
     console.error("API error fetching meal ratings:", error);
     return NextResponse.json(

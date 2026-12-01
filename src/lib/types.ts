@@ -12,6 +12,10 @@ export interface Ingredient {
   owner: string;
   available: boolean;
   nutrientTags?: NutrientTag[];
+  /** Energy per 100 g, when the person has set it. */
+  kcalPer100g?: number;
+  /** Where that number came from, e.g. "USDA FoodData Central: Rice, white, cooked" or "Entered by you". */
+  kcalSource?: string;
 }
 
 export interface ReadyMeal {
@@ -21,6 +25,10 @@ export interface ReadyMeal {
   owner: string;
   available: boolean;
   nutrientTags?: NutrientTag[];
+  /** Energy per 100 g, when the person has set it. */
+  kcalPer100g?: number;
+  /** Where that number came from, e.g. "USDA FoodData Central: Rice, white, cooked" or "Entered by you". */
+  kcalSource?: string;
 }
 
 export type MealSource = "Ready Meal" | "Built";
@@ -81,6 +89,8 @@ export interface LeftoverDecision {
   source: MealSource;
   readyMealId?: string;
   customName?: string;
+  /** Id the device gave the new ready meal, so later edits made offline still find it. */
+  newReadyMealId?: string;
   mainIngredient?: string;
   protein?: string;
   supplementary?: string;
@@ -142,6 +152,8 @@ export interface NotificationConfig {
 }
 
 export interface AddSupplyInput {
+  /** Id made on the device ("ing-<uuid>" or "ready-<uuid>"), so edits queued offline refer to the same item. */
+  id?: string;
   kind: "ingredient" | "ready_meal";
   name: string;
   role?: IngredientRole;
@@ -149,6 +161,16 @@ export interface AddSupplyInput {
   notes?: string;
   owner?: string;
   available?: boolean;
+}
+
+/** What an edit to a kitchen item can change. kcalPer100g null clears the energy value. */
+export interface SupplyUpdates {
+  name?: string;
+  role?: IngredientRole;
+  mealTypes?: MealType[];
+  available?: boolean;
+  kcalPer100g?: number | null;
+  kcalSource?: string | null;
 }
 
 export type UserGoal =

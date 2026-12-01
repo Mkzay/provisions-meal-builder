@@ -5,10 +5,10 @@ import path from "path";
 
 describe("Meals Per Day Logic & Clean UI Verification", () => {
   it("defaults meal profile to 4 meals per day when not specified", async () => {
-    const profile = await saveDbMealProfile({
-      owner: "default_test_user",
-      goal: "Eat healthier",
-    });
+    const profile = await saveDbMealProfile(
+      { goal: "Eat healthier" },
+      { userId: 1, ownerName: "default_test_user" }
+    );
 
     expect(profile.profile.mealsPerDay).toBe(4);
   });

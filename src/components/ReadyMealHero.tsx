@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CookingPot, Fire, Sparkle } from "@/components/icons";
+import { ArrowRight, CookingPot, Fire } from "@/components/icons";
 import { MealType, ReadyMeal } from "@/lib/types";
 import { motion } from "framer-motion";
 import React from "react";
@@ -14,7 +14,6 @@ interface ReadyMealHeroProps {
 
 export const ReadyMealHero: React.FC<ReadyMealHeroProps> = ({
   readyMeals,
-  mealType,
   onSelectReadyMeal,
   onBypassToBuild,
 }) => {
@@ -53,7 +52,7 @@ export const ReadyMealHero: React.FC<ReadyMealHeroProps> = ({
               className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 bg-white dark:bg-stone-900 rounded-3xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm hover:shadow-brutal dark:hover:shadow-brutal-dark transition-all"
             >
               <div className="flex items-center gap-4">
-                <div className="w-13 h-13 rounded-2xl bg-[#FEF08A] dark:bg-amber-950/80 border-2 border-stone-900 dark:border-amber-600/70 text-stone-900 dark:text-amber-300 flex items-center justify-center shrink-0 shadow-brutal-sm">
+                <div className="w-[3.25rem] h-[3.25rem] rounded-2xl bg-[#FEF08A] dark:bg-amber-950/80 border-2 border-stone-900 dark:border-amber-600/70 text-stone-900 dark:text-amber-300 flex items-center justify-center shrink-0 shadow-brutal-sm">
                   <CookingPot size={26} weight="duotone" />
                 </div>
                 <div>

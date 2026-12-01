@@ -1,13 +1,10 @@
 import type { NextAuthConfig } from "next-auth";
 
-const FALLBACK_AUTH_SECRET =
-  process.env.AUTH_SECRET ||
-  process.env.NEXTAUTH_SECRET ||
-  "32f3c9046052408d9107cc3459dc736db39e23517214acbc7c903cf9027f0a22";
+// The signing secret comes from the environment only. There is deliberately no
+// fallback: without AUTH_SECRET, Auth.js refuses to issue or accept sessions.
+const AUTH_SECRET = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || undefined;
 
-if (!process.env.AUTH_SECRET && !process.env.NEXTAUTH_SECRET) {
-  process.env.AUTH_SECRET = FALLBACK_AUTH_SECRET;
-}
+const SESSION_MAX_AGE_SECONDS = 14 * 24 * 60 * 60;
 
 export const authConfig: NextAuthConfig = {
   pages: {
@@ -17,24 +14,26 @@ export const authConfig: NextAuthConfig = {
     jwt({ token, user }) {
       if (user) {
         token.id = user.id;
-        token.username = (user as any).username;
-        token.ownerName = (user as any).ownerName;
+        token.username = user.username;
+        token.ownerName = user.ownerName;
       }
       return token;
     },
     session({ session, token }) {
       if (session.user && token) {
-        session.user.id = (token.id as string) || session.user.id;
-        session.user.username = (token.username as string) || "";
-        session.user.ownerName = (token.ownerName as string) || "";
-        session.user.name = (token.ownerName as string) || session.user.name;
+        const ownerName = typeof token.ownerName === "string" ? token.ownerName : "";
+        session.user.id = typeof token.id === "string" ? token.id : session.user.id;
+        session.user.username = typeof token.username === "string" ? token.username : "";
+        session.user.ownerName = ownerName;
+        session.user.name = ownerName || session.user.name;
       }
       return session;
     },
   },
   session: {
     strategy: "jwt",
+    maxAge: SESSION_MAX_AGE_SECONDS,
   },
-  secret: FALLBACK_AUTH_SECRET,
+  secret: AUTH_SECRET,
   providers: [],
 };

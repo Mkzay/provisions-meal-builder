@@ -96,14 +96,14 @@ export const UpdateNotification: React.FC = () => {
           type="button"
           onClick={handleUpdate}
           disabled={isUpdating}
-          className="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-300 text-stone-900 border border-stone-900 hover:bg-amber-200 active:scale-95 transition-all shadow-xs"
+          className="inline-flex items-center justify-center min-h-11 px-3 py-1.5 rounded-xl text-xs font-black bg-amber-300 text-stone-900 border border-stone-900 hover:bg-amber-200 active:scale-95 transition-all shadow-xs"
         >
           {isUpdating ? "Updating..." : "Update Now"}
         </button>
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className="w-7 h-7 flex items-center justify-center text-stone-400 hover:text-white rounded-lg transition-colors text-xs font-bold"
+          className="min-h-11 w-7 h-7 flex items-center justify-center text-stone-400 hover:text-white rounded-lg transition-colors text-xs font-bold"
           aria-label="Dismiss update notification"
         >
           ✕

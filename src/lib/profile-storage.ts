@@ -1,21 +1,18 @@
 import { MealProfile, UserGoal, WeightLogEntry } from "./types";
+import { showToast } from "./toast";
 
 /**
  * Fallback instance owner name when no authenticated session owner is specified.
  */
 export function getCurrentOwner(): string {
-  return "Esther";
+  return "";
 }
 
 /**
- * Default goal for the instance owner. For Esther, defaults to "Gain weight".
- * For other owners, defaults to "Eat healthier". Editable anytime.
+ * Starting goal shown before someone has saved a profile. The same for everyone:
+ * no person's goal is written into the source. Editable anytime.
  */
-export function getDefaultGoalForOwner(owner?: string): UserGoal {
-  const target = (owner || getCurrentOwner()).trim().toLowerCase();
-  if (target === "esther") {
-    return "Gain weight";
-  }
+export function getDefaultGoalForOwner(_owner?: string): UserGoal {
   return "Eat healthier";
 }
 
@@ -62,7 +59,7 @@ export async function fetchClientProfile(owner?: string): Promise<MealProfile | 
   const cached = getClientProfileCached(targetOwner);
 
   try {
-    const res = await fetch(`/api/notion/profile?owner=${encodeURIComponent(targetOwner)}`, {
+    const res = await fetch("/api/notion/profile", {
       cache: "no-store",
       headers: {
         "Cache-Control": "no-cache",
@@ -75,8 +72,8 @@ export async function fetchClientProfile(owner?: string): Promise<MealProfile | 
       return data.profile;
     }
     return cached || null;
-  } catch (err) {
-    console.error("Failed to fetch client profile from Notion, using cached:", err);
+  } catch {
+    console.error("Failed to fetch profile, using cached copy");
     return cached;
   }
 }
@@ -109,7 +106,6 @@ export async function saveClientProfile(profile: {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        owner: targetOwner,
         goal: profile.goal,
         height: profile.height,
         weight: profile.weight,
@@ -127,8 +123,9 @@ export async function saveClientProfile(profile: {
       setClientProfileCached(data.profile);
     }
     return { success: true, profile: data.profile || optimisticProfile };
-  } catch (err) {
-    console.error("Failed to save client profile to Notion (saved locally):", err);
+  } catch {
+    console.error("Failed to save profile to the server");
+    showToast({ tone: "error", message: "Your profile is saved on this device, but not to your account yet. Try saving again later." });
     return {
       success: true,
       profile: optimisticProfile,
@@ -136,10 +133,9 @@ export async function saveClientProfile(profile: {
   }
 }
 
-export async function fetchClientWeightLogs(owner?: string): Promise<WeightLogEntry[]> {
-  const targetOwner = owner || getCurrentOwner();
+export async function fetchClientWeightLogs(_owner?: string): Promise<WeightLogEntry[]> {
   try {
-    const res = await fetch(`/api/notion/progress-log?owner=${encodeURIComponent(targetOwner)}`);
+    const res = await fetch("/api/notion/progress-log");
     if (!res.ok) return [];
     const data = await res.json();
     return data.logs || [];
@@ -162,7 +158,6 @@ export async function addClientWeightLog(input: {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        owner: targetOwner,
         date: input.date,
         weight: input.weight,
         unit: activeUnit,

@@ -7,7 +7,6 @@ import {
   isFruit,
   isSideCompatibleWithBase,
 } from "../lib/dish-blueprints";
-import { sanitizeMealWithAI } from "../lib/meal-sanitizer";
 import { findBestPairings } from "../lib/pairings";
 import { Ingredient } from "../lib/types";
 
@@ -155,20 +154,6 @@ describe("Culinary Dish Blueprints & Suggestion Engine", () => {
     expect(basmatiPairing.dishName).not.toContain("White Rice");
   });
 
-  it("meal-sanitizer falls back silently to null when no API key or on error", async () => {
-    const result = await sanitizeMealWithAI(
-      {
-        main: "Amala (Yam Flour / Elubo)",
-        protein: "Croaker Fish",
-        supplementary: ["Watermelon"],
-        mealType: "Dinner",
-      },
-      "" // empty key to test silent fallback
-    );
-
-    expect(result).toBeNull();
-  });
-
   describe("Generalized Category Classification & Compatibility Matrix", () => {
     it("correctly classifies bases into swallow, breakfast_grain, savory_starch, and snack", () => {
       expect(classifyBaseCategory({ name: "Amala (Yam Flour / Elubo)" })).toBe("swallow");
@@ -270,10 +255,10 @@ describe("Culinary Dish Blueprints & Suggestion Engine", () => {
 
   describe("Expanded Authentic Blueprints", () => {
     it("requires peppersoup spice to trigger Nigerian Peppersoup Pot", () => {
-      const yam: Ingredient = { id: "yam", name: "Yam (Tuber / Raw Slices)", role: "Main", available: true };
-      const chicken: Ingredient = { id: "chk", name: "Chicken Breast", role: "Protein", available: true };
-      const spice: Ingredient = { id: "spice", name: "Peppersoup Spice Blend", role: "Supplementary", available: true };
-      const ugwu: Ingredient = { id: "ugwu", name: "Ugwu (Fluted Pumpkin Leaves)", role: "Supplementary", available: true };
+      const yam: Ingredient = { id: "yam", name: "Yam (Tuber / Raw Slices)", role: "Main", available: true, mealTypes: [], owner: "User" };
+      const chicken: Ingredient = { id: "chk", name: "Chicken Breast", role: "Protein", available: true, mealTypes: [], owner: "User" };
+      const spice: Ingredient = { id: "spice", name: "Peppersoup Spice Blend", role: "Supplementary", available: true, mealTypes: [], owner: "User" };
+      const ugwu: Ingredient = { id: "ugwu", name: "Ugwu (Fluted Pumpkin Leaves)", role: "Supplementary", available: true, mealTypes: [], owner: "User" };
 
       // With peppersoup spice -> matches peppersoup-pot
       const bpWithSpice = findMatchingDishBlueprint(yam, [yam, chicken, spice, ugwu], "Dinner");
@@ -287,9 +272,9 @@ describe("Culinary Dish Blueprints & Suggestion Engine", () => {
     });
 
     it("triggers Asaro (Yam Porridge) when palm oil or crayfish are in stock", () => {
-      const yam: Ingredient = { id: "yam", name: "Yam Slices", role: "Main", available: true };
-      const palmOil: Ingredient = { id: "oil", name: "Pure Red Palm Oil", role: "Supplementary", available: true };
-      const fish: Ingredient = { id: "fish", name: "Smoked Titus Fish", role: "Protein", available: true };
+      const yam: Ingredient = { id: "yam", name: "Yam Slices", role: "Main", available: true, mealTypes: [], owner: "User" };
+      const palmOil: Ingredient = { id: "oil", name: "Pure Red Palm Oil", role: "Supplementary", available: true, mealTypes: [], owner: "User" };
+      const fish: Ingredient = { id: "fish", name: "Smoked Titus Fish", role: "Protein", available: true, mealTypes: [], owner: "User" };
 
       const bp = findMatchingDishBlueprint(yam, [yam, palmOil, fish], "Lunch");
       expect(bp?.id).toBe("asaro-yam-porridge");
@@ -297,9 +282,9 @@ describe("Culinary Dish Blueprints & Suggestion Engine", () => {
     });
 
     it("triggers Spiced Nigerian Noodles with toppings", () => {
-      const indomie: Ingredient = { id: "indomie", name: "Indomie Instant Noodles", role: "Main", available: true };
-      const egg: Ingredient = { id: "egg", name: "Fried Eggs", role: "Protein", available: true };
-      const dodo: Ingredient = { id: "dodo", name: "Fried Plantain / Dodo", role: "Supplementary", available: true };
+      const indomie: Ingredient = { id: "indomie", name: "Indomie Instant Noodles", role: "Main", available: true, mealTypes: [], owner: "User" };
+      const egg: Ingredient = { id: "egg", name: "Fried Eggs", role: "Protein", available: true, mealTypes: [], owner: "User" };
+      const dodo: Ingredient = { id: "dodo", name: "Fried Plantain / Dodo", role: "Supplementary", available: true, mealTypes: [], owner: "User" };
 
       const bp = findMatchingDishBlueprint(indomie, [indomie, egg, dodo], "Breakfast");
       expect(bp?.id).toBe("spiced-nigerian-noodles");
@@ -307,9 +292,9 @@ describe("Culinary Dish Blueprints & Suggestion Engine", () => {
     });
 
     it("triggers Nigerian Party Fried Rice with mixed veggies", () => {
-      const rice: Ingredient = { id: "rice", name: "White Rice", role: "Main", available: true };
-      const veggies: Ingredient = { id: "veg", name: "Sweet Corn & Green Peas", role: "Supplementary", available: true };
-      const chicken: Ingredient = { id: "chk", name: "Peppered Chicken", role: "Protein", available: true };
+      const rice: Ingredient = { id: "rice", name: "White Rice", role: "Main", available: true, mealTypes: [], owner: "User" };
+      const veggies: Ingredient = { id: "veg", name: "Sweet Corn & Green Peas", role: "Supplementary", available: true, mealTypes: [], owner: "User" };
+      const chicken: Ingredient = { id: "chk", name: "Peppered Chicken", role: "Protein", available: true, mealTypes: [], owner: "User" };
 
       const bp = findMatchingDishBlueprint(rice, [rice, veggies, chicken], "Lunch");
       expect(bp?.id).toBe("nigerian-fried-rice");
@@ -317,21 +302,21 @@ describe("Culinary Dish Blueprints & Suggestion Engine", () => {
     });
 
     it("triggers Plantain Porridge and Ewa Aganyin appropriately", () => {
-      const plantain: Ingredient = { id: "pln", name: "Unripe Plantain", role: "Main", available: true };
-      const palmOil: Ingredient = { id: "po", name: "Palm Oil", role: "Supplementary", available: true };
-      const fish: Ingredient = { id: "fsh", name: "Dried Fish", role: "Protein", available: true };
+      const plantain: Ingredient = { id: "pln", name: "Unripe Plantain", role: "Main", available: true, mealTypes: [], owner: "User" };
+      const palmOil: Ingredient = { id: "po", name: "Palm Oil", role: "Supplementary", available: true, mealTypes: [], owner: "User" };
+      const fish: Ingredient = { id: "fsh", name: "Dried Fish", role: "Protein", available: true, mealTypes: [], owner: "User" };
       const bpPorridge = findMatchingDishBlueprint(plantain, [plantain, palmOil, fish], "Lunch");
       expect(bpPorridge?.id).toBe("plantain-porridge");
 
-      const beans: Ingredient = { id: "bns", name: "Honey Beans", role: "Main", available: true };
-      const agege: Ingredient = { id: "brd", name: "Agege Bread", role: "Supplementary", available: true };
+      const beans: Ingredient = { id: "bns", name: "Honey Beans", role: "Main", available: true, mealTypes: [], owner: "User" };
+      const agege: Ingredient = { id: "brd", name: "Agege Bread", role: "Supplementary", available: true, mealTypes: [], owner: "User" };
       const bpAganyin = findMatchingDishBlueprint(beans, [beans, agege], "Breakfast");
       expect(bpAganyin?.id).toBe("ewa-aganyin-bread");
     });
 
     it("supports Irish Potatoes as a distinct base", () => {
-      const potato: Ingredient = { id: "pot", name: "Irish Potato", role: "Main", available: true };
-      const egg: Ingredient = { id: "egg", name: "Fresh Eggs", role: "Protein", available: true };
+      const potato: Ingredient = { id: "pot", name: "Irish Potato", role: "Main", available: true, mealTypes: [], owner: "User" };
+      const egg: Ingredient = { id: "egg", name: "Fresh Eggs", role: "Protein", available: true, mealTypes: [], owner: "User" };
 
       const bp = findMatchingDishBlueprint(potato, [potato, egg], "Breakfast");
       expect(bp?.id).toBe("irish-potatoes-savory");

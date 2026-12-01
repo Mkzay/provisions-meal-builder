@@ -45,7 +45,7 @@ export const LandingHero: React.FC = () => {
         <div className="lg:grid lg:grid-cols-12 lg:gap-10 xl:gap-12 items-center">
           {/* Left Column: Copy, CTAs, and Stats (7 Cols on desktop) */}
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: "easeOut" }}
             className="lg:col-span-7 text-center sm:text-left z-10"
@@ -55,7 +55,7 @@ export const LandingHero: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.4, delay: 0.1 }}
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-full bg-amber-200 dark:bg-amber-950/80 border-2 border-stone-900 dark:border-stone-700 text-stone-900 dark:text-amber-300 text-[11px] sm:text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm mb-5 sm:mb-6"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-full bg-amber-200 dark:bg-amber-950/80 border-2 border-stone-900 dark:border-stone-700 text-stone-900 dark:text-amber-300 text-xs font-black shadow-brutal-xs dark:shadow-brutal-dark-sm mb-5 sm:mb-6"
             >
               <span>🇳🇬</span>
               <span className="truncate">The Intelligent Nigerian Kitchen Companion</span>
@@ -63,7 +63,7 @@ export const LandingHero: React.FC = () => {
 
             {/* Main Headline with Animated Reveal */}
             <motion.h1
-              initial={{ opacity: 0, y: 15 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.15 }}
               className="font-display font-black text-3xl sm:text-5xl lg:text-5xl xl:text-6xl text-stone-950 dark:text-stone-100 tracking-tight leading-[1.12] mb-5 sm:mb-6 break-words"
@@ -112,7 +112,7 @@ export const LandingHero: React.FC = () => {
                 <span className="block font-display font-black text-2xl sm:text-3xl text-stone-900 dark:text-amber-400">
                   15
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-stone-600 dark:text-stone-400 uppercase tracking-tight">
+                <span className="text-xs font-bold text-stone-600 dark:text-stone-400 uppercase tracking-tight">
                   Dish Blueprints
                 </span>
               </div>
@@ -120,7 +120,7 @@ export const LandingHero: React.FC = () => {
                 <span className="block font-display font-black text-2xl sm:text-3xl text-stone-900 dark:text-emerald-400">
                   100%
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-stone-600 dark:text-stone-400 uppercase tracking-tight">
+                <span className="text-xs font-bold text-stone-600 dark:text-stone-400 uppercase tracking-tight">
                   In-Stock Match
                 </span>
               </div>
@@ -128,7 +128,7 @@ export const LandingHero: React.FC = () => {
                 <span className="block font-display font-black text-2xl sm:text-3xl text-stone-900 dark:text-sky-400">
                   &lt; 30s
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-stone-600 dark:text-stone-400 uppercase tracking-tight">
+                <span className="text-xs font-bold text-stone-600 dark:text-stone-400 uppercase tracking-tight">
                   Decision Time
                 </span>
               </div>
@@ -136,7 +136,7 @@ export const LandingHero: React.FC = () => {
                 <span className="block font-display font-black text-2xl sm:text-3xl text-stone-900 dark:text-rose-400">
                   0
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-stone-600 dark:text-stone-400 uppercase tracking-tight">
+                <span className="text-xs font-bold text-stone-600 dark:text-stone-400 uppercase tracking-tight">
                   Wasted Leftovers
                 </span>
               </div>

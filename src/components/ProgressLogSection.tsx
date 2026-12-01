@@ -23,7 +23,6 @@ export const ProgressLogSection: React.FC<ProgressLogSectionProps> = ({
 
   useEffect(() => {
     let active = true;
-    setIsLoading(true);
     fetchClientWeightLogs(owner)
       .then((data) => {
         if (active) setLogs(data);
@@ -65,7 +64,7 @@ export const ProgressLogSection: React.FC<ProgressLogSectionProps> = ({
       {logs.length > 0 && (
         <div className="p-4 bg-white rounded-2xl border-2 border-stone-900 shadow-brutal-xs flex items-center justify-between gap-3">
           <div>
-            <span className="text-[10px] font-black uppercase tracking-wider text-stone-500 block">
+            <span className="text-xs font-black uppercase tracking-wider text-stone-500 block">
               Current Weight
             </span>
             <div className="flex items-baseline gap-1.5 mt-0.5">
@@ -79,7 +78,7 @@ export const ProgressLogSection: React.FC<ProgressLogSectionProps> = ({
           </div>
 
           <div className="text-right">
-            <span className="text-[10px] font-black uppercase tracking-wider text-stone-500 block">
+            <span className="text-xs font-black uppercase tracking-wider text-stone-500 block">
               Total Change
             </span>
             {overallDelta !== null ? (
@@ -159,7 +158,7 @@ export const ProgressLogSection: React.FC<ProgressLogSectionProps> = ({
                       <span className="text-sm font-black text-stone-900 block">
                         {entry.weight} {entry.unit || "kg"}
                       </span>
-                      <span className="text-[11px] text-stone-500 font-medium">
+                      <span className="text-xs text-stone-500 font-medium">
                         {entry.date}
                       </span>
                     </div>
@@ -168,7 +167,7 @@ export const ProgressLogSection: React.FC<ProgressLogSectionProps> = ({
                   <div className="flex items-center gap-2">
                     {delta !== null && (
                       <span
-                        className={`text-[10px] font-black px-2 py-0.5 rounded-md border border-stone-900/30 ${
+                        className={`text-xs font-black px-2 py-0.5 rounded-md border border-stone-900/30 ${
                           delta > 0
                             ? "bg-amber-200 text-stone-900"
                             : delta < 0
@@ -184,7 +183,7 @@ export const ProgressLogSection: React.FC<ProgressLogSectionProps> = ({
                       onClick={() => handleDelete(entry.id)}
                       disabled={isDeleting}
                       aria-label={`Delete entry for ${entry.date}`}
-                      className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors disabled:opacity-40"
+                      className="inline-flex items-center justify-center min-h-11 min-w-11 p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition-colors disabled:opacity-40"
                     >
                       <TrashSimple size={15} weight="bold" />
                     </button>

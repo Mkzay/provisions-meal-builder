@@ -40,7 +40,7 @@ export const AddSupplyBulkTab: React.FC<AddSupplyBulkTabProps> = ({
       {/* Multiline Input */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300 block">
+          <label htmlFor="add-supply-bulk-text" className="text-xs font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300 block">
             Paste Items (one per line or comma-separated)
           </label>
           {items.length > 0 && (
@@ -49,7 +49,7 @@ export const AddSupplyBulkTab: React.FC<AddSupplyBulkTabProps> = ({
             </span>
           )}
         </div>
-        <textarea
+        <textarea id="add-supply-bulk-text"
           rows={3}
           required
           placeholder={
@@ -68,10 +68,10 @@ export const AddSupplyBulkTab: React.FC<AddSupplyBulkTabProps> = ({
         <div className="space-y-2">
           {/* Category Count Summaries */}
           <div className="flex items-center justify-between px-1">
-            <span className="text-[11px] font-black uppercase tracking-wider text-stone-600 dark:text-stone-400">
+            <span className="text-xs font-black uppercase tracking-wider text-stone-600 dark:text-stone-400">
               Auto-Sorted Roles (Tap to adjust)
             </span>
-            <div className="flex items-center gap-1.5 text-[10px] font-black">
+            <div className="flex items-center gap-1.5 text-xs font-black">
               <span className="px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-950/60 text-stone-900 dark:text-amber-300 border border-stone-800 dark:border-amber-700">
                 {mainCount} Carb
               </span>
@@ -104,7 +104,7 @@ export const AddSupplyBulkTab: React.FC<AddSupplyBulkTabProps> = ({
                       key={role}
                       type="button"
                       onClick={() => onUpdateRole(item.id, role)}
-                      className={`px-2 py-1 rounded-lg text-[10px] font-black transition-all ${
+                      className={`inline-flex items-center justify-center min-h-11 px-2 py-1 rounded-lg text-xs font-black transition-all ${
                         item.role === role
                           ? `${activeColor} border border-stone-900 dark:border-stone-700 shadow-xs scale-105`
                           : "bg-stone-100 dark:bg-stone-900 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 border border-stone-300 dark:border-stone-700"
@@ -118,7 +118,7 @@ export const AddSupplyBulkTab: React.FC<AddSupplyBulkTabProps> = ({
                     type="button"
                     onClick={() => onRemoveItem(item.id)}
                     aria-label={`Remove ${item.name}`}
-                    className="p-1 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 font-black text-xs transition-colors ml-0.5"
+                    className="inline-flex items-center justify-center min-h-11 p-1 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 font-black text-xs transition-colors ml-0.5"
                   >
                     ✕
                   </button>
@@ -131,10 +131,10 @@ export const AddSupplyBulkTab: React.FC<AddSupplyBulkTabProps> = ({
 
       {/* Suitable Meals Multi-Select */}
       <div className="space-y-1.5">
-        <label className="text-xs font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300 block">
+        <p id="add-supply-bulk-meals" className="text-xs font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300 block">
           Suitable Meals
-        </label>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+        </p>
+        <div role="group" aria-labelledby="add-supply-bulk-meals" className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
           {(["Breakfast", "Lunch", "Snack", "Dinner"] as MealType[]).map((mt) => {
             const isSelected = selectedMealTypes.includes(mt);
             return (
@@ -142,7 +142,7 @@ export const AddSupplyBulkTab: React.FC<AddSupplyBulkTabProps> = ({
                 key={mt}
                 type="button"
                 onClick={() => toggleMealType(mt)}
-                className={`min-h-[42px] py-2 px-3 flex items-center justify-center text-center rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all ${
+                className={`min-h-11 min-h-[42px] py-2 px-3 flex items-center justify-center text-center rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all ${
                   isSelected
                     ? "bg-purple-300 dark:bg-purple-900/60 text-stone-900 dark:text-purple-200 shadow-brutal-sm dark:shadow-brutal-dark-sm -translate-y-0.5"
                     : "bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700"

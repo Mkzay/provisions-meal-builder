@@ -1,24 +1,16 @@
 import { getSql } from "./db";
-import { initDatabaseSchema } from "./db-schema";
+import { ensureSchema } from "./db-schema";
+import { Account } from "./owner-authorization";
 import { MealLogEntry, MealRating, RatedMealRecord } from "./types";
 
-let schemaInitialized = false;
-
-async function ensureSchema() {
-  if (!schemaInitialized) {
-    await initDatabaseSchema();
-    schemaInitialized = true;
-  }
-}
-
 /**
- * Logs a built or ready meal to Neon Postgres.
+ * Logs a built or ready meal for the account.
  */
 export async function logDbMeal(
-  entry: MealLogEntry
+  entry: MealLogEntry,
+  account: Account
 ): Promise<{ success: boolean; id?: string }> {
   const sql = getSql();
-  const owner = (entry.owner || "Esther").trim();
 
   const mealName =
     entry.source === "Ready Meal"
@@ -36,6 +28,7 @@ export async function logDbMeal(
 
     const rows = await sql`
       INSERT INTO meal_logs (
+        user_id,
         owner,
         meal_name,
         meal_type,
@@ -50,7 +43,8 @@ export async function logDbMeal(
         logged_at
       )
       VALUES (
-        ${owner},
+        ${account.userId},
+        ${account.ownerName},
         ${mealName},
         ${entry.mealType},
         ${entry.source},
@@ -69,17 +63,17 @@ export async function logDbMeal(
     return { success: true, id: String(rows[0].id) };
   } catch (error) {
     console.error("Error logging meal to Postgres:", error);
-    return { success: false };
+    throw error;
   }
 }
 
 /**
- * Updates the user's rating on a logged meal in Neon Postgres.
+ * Sets the rating on one of the account's logged meals.
  */
 export async function updateDbMealRating(
   logId: string,
   rating: MealRating,
-  owner?: string
+  account: Account
 ): Promise<{ success: boolean }> {
   const sql = getSql();
   if (!sql) return { success: true };
@@ -92,50 +86,40 @@ export async function updateDbMealRating(
   try {
     await ensureSchema();
 
-    if (owner) {
-      const targetOwner = owner.trim().toLowerCase();
-      await sql`
-        UPDATE meal_logs
-        SET rating = ${rating}
-        WHERE id = ${numericId} AND LOWER(owner) = ${targetOwner};
-      `;
-    } else {
-      await sql`
-        UPDATE meal_logs
-        SET rating = ${rating}
-        WHERE id = ${numericId};
-      `;
-    }
+    await sql`
+      UPDATE meal_logs
+      SET rating = ${rating}
+      WHERE id = ${numericId} AND user_id = ${account.userId};
+    `;
 
     return { success: true };
   } catch (error) {
     console.error("Error updating meal rating in Postgres:", error);
-    return { success: false };
+    throw error;
   }
 }
 
 /**
- * Fetches all rated meal records for an owner from Neon Postgres.
+ * Fetches the account's rated meals.
  */
-export async function fetchDbOwnerMealRatings(owner: string): Promise<RatedMealRecord[]> {
+export async function fetchDbOwnerMealRatings(account: Account): Promise<RatedMealRecord[]> {
   const sql = getSql();
   if (!sql) return [];
 
   try {
     await ensureSchema();
-    const targetOwner = owner.trim().toLowerCase();
 
     const rows = await sql`
       SELECT id, owner, main_ingredient, protein, rating
       FROM meal_logs
-      WHERE LOWER(owner) = ${targetOwner}
+      WHERE user_id = ${account.userId}
         AND rating IS NOT NULL
         AND main_ingredient IS NOT NULL
         AND protein IS NOT NULL
       ORDER BY logged_at DESC;
     `;
 
-    return rows.map((r: any) => ({
+    return rows.map((r) => ({
       id: String(r.id),
       baseName: r.main_ingredient,
       proteinName: r.protein,

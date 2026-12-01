@@ -17,18 +17,13 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
   });
 
   describe("Owner & Defaults", () => {
-    it("returns Esther as default instance owner", () => {
-      expect(getCurrentOwner()).toBe("Esther");
+    it("has no built-in default owner", () => {
+      expect(getCurrentOwner()).toBe("");
     });
 
-    it("defaults goal to 'Gain weight' for Esther", () => {
-      expect(getDefaultGoalForOwner("Esther")).toBe("Gain weight");
-      expect(getDefaultGoalForOwner("esther")).toBe("Gain weight");
-    });
-
-    it("defaults goal to 'Eat healthier' for non-Esther instances", () => {
+    it("defaults the goal to 'Eat healthier' for everyone", () => {
+      expect(getDefaultGoalForOwner("Esther")).toBe("Eat healthier");
       expect(getDefaultGoalForOwner("Victor")).toBe("Eat healthier");
-      expect(getDefaultGoalForOwner("Alex")).toBe("Eat healthier");
     });
   });
 
@@ -51,11 +46,11 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
         ok: true,
         json: async () => ({ profile: mockProfile }),
-      } as any);
+      } as Response);
 
       const profile = await fetchClientProfile("Esther");
       expect(globalThis.fetch).toHaveBeenCalledWith(
-        "/api/notion/profile?owner=Esther",
+        "/api/notion/profile",
         expect.objectContaining({ cache: "no-store" })
       );
       expect(profile).toEqual(mockProfile);
@@ -71,7 +66,7 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
         ok: true,
         json: async () => ({ success: true, profile: mockSaved }),
-      } as any);
+      } as Response);
 
       const result = await saveClientProfile(mockSaved);
       expect(globalThis.fetch).toHaveBeenCalledWith(
@@ -93,10 +88,10 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
         ok: true,
         json: async () => ({ logs: mockLogs }),
-      } as any);
+      } as Response);
 
       const logs = await fetchClientWeightLogs("Esther");
-      expect(globalThis.fetch).toHaveBeenCalledWith("/api/notion/progress-log?owner=Esther");
+      expect(globalThis.fetch).toHaveBeenCalledWith("/api/notion/progress-log");
       expect(logs).toEqual(mockLogs);
     });
 
@@ -112,7 +107,7 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
         ok: true,
         json: async () => ({ success: true, entry: mockEntry }),
-      } as any);
+      } as Response);
 
       const result = await addClientWeightLog({
         owner: "Esther",
@@ -134,7 +129,7 @@ describe("Profile & Progress Client Logic (Notion API backed, zero localStorage)
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
         ok: true,
         json: async () => ({ success: true }),
-      } as any);
+      } as Response);
 
       const result = await deleteClientWeightLog("wt-to-delete");
       expect(globalThis.fetch).toHaveBeenCalledWith(

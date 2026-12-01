@@ -10,8 +10,8 @@ import {
   AddSupplyInput,
   CreateSavedRecipeInput,
   KitchenCatalogue,
-  MealType,
   SavedRecipe,
+  SupplyUpdates,
   UpdateSavedRecipeInput,
 } from "@/lib/types";
 import React from "react";
@@ -22,7 +22,7 @@ interface AppModalsProps {
   isAddSupplyOpen: boolean;
   onCloseAddSupply: () => void;
   onAddSupply: (input: AddSupplyInput) => Promise<{ success: boolean; id?: string } | void>;
-  onAddBulkSupplies: (inputs: AddSupplyInput[]) => Promise<any>;
+  onAddBulkSupplies: (inputs: AddSupplyInput[]) => Promise<Array<{ success: boolean; id?: string }>>;
   isFoodIdeasOpen: boolean;
   onCloseFoodIdeas: () => void;
   onOpenFoodIdeas: () => void;
@@ -31,11 +31,7 @@ interface AppModalsProps {
   onOpenAddSupply: () => void;
   onSeedStarterIngredients?: () => Promise<void> | void;
   onToggleAvailability: (id: string, kind: "ingredient" | "ready_meal", available: boolean) => void;
-  onUpdateSupply?: (
-    id: string,
-    kind: "ingredient" | "ready_meal",
-    updates: { name: string; role?: "Main" | "Protein" | "Supplementary"; mealTypes: MealType[] }
-  ) => Promise<void>;
+  onUpdateSupply?: (id: string, kind: "ingredient" | "ready_meal", updates: SupplyUpdates) => Promise<void>;
   onDeleteSupply: (id: string, kind: "ingredient" | "ready_meal", name?: string) => void;
   isPersonalHubOpen: boolean;
   personalHubTab: PersonalHubTab;
@@ -89,7 +85,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
         isOpen={isAddSupplyOpen}
         onClose={onCloseAddSupply}
         onAddSupply={async (input) => { await onAddSupply(input); }}
-        onAddBulkSupplies={onAddBulkSupplies}
+        onAddBulkSupplies={async (inputs) => { await onAddBulkSupplies(inputs); }}
         onOpenFoodIdeas={onOpenFoodIdeas}
         owner={owner}
       />

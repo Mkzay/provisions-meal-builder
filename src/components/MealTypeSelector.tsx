@@ -44,7 +44,7 @@ export const MealTypeSelector: React.FC<MealTypeSelectorProps> = ({
 
   const currentSuggested = getDefaultMealTypeByHour(new Date().getHours(), effectiveMeals);
 
-  const options: Array<{
+  const options = useMemo((): Array<{
     type: MealType;
     label: string;
     emphasis: string;
@@ -53,7 +53,7 @@ export const MealTypeSelector: React.FC<MealTypeSelectorProps> = ({
     cardBg: string;
     tagText: string;
     tagBg: string;
-  }> = [
+  }> => [
     {
       type: "Breakfast",
       label: "Breakfast",
@@ -94,7 +94,7 @@ export const MealTypeSelector: React.FC<MealTypeSelectorProps> = ({
       tagText: "Quick Bites",
       tagBg: "bg-white/90 dark:bg-purple-950/90 dark:text-purple-200 dark:border-purple-600/50",
     },
-  ];
+  ], []);
 
   const visibleOptions = useMemo(() => {
     if (isTwoMealsPlan) {
@@ -112,7 +112,7 @@ export const MealTypeSelector: React.FC<MealTypeSelectorProps> = ({
     }
 
     return options;
-  }, [isTwoMealsPlan, isThreeMealsPlan, twoMealSchedule, showSnack]);
+  }, [options, isTwoMealsPlan, isThreeMealsPlan, twoMealSchedule, showSnack]);
 
   useEffect(() => {
     const handleSync = () => {
@@ -203,19 +203,19 @@ export const MealTypeSelector: React.FC<MealTypeSelectorProps> = ({
 
                 <div className="flex items-center justify-end shrink-0">
                   {isNow && isSelected ? (
-                    <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-black tracking-wider uppercase px-2.5 py-1 rounded-full bg-stone-900 dark:bg-amber-300 text-white dark:text-stone-950 border-2 border-stone-900 shadow-brutal-xs whitespace-nowrap shrink-0">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-wider uppercase px-2.5 py-1 rounded-full bg-stone-900 dark:bg-amber-300 text-white dark:text-stone-950 border-2 border-stone-900 shadow-brutal-xs whitespace-nowrap shrink-0">
                       <Sparkle size={11} weight="fill" className="text-amber-400 dark:text-stone-950 shrink-0" />
                       <span>Now</span>
                       <span className="w-1 h-1 rounded-full bg-stone-500 dark:bg-stone-800 shrink-0" />
                       <CheckFat size={11} weight="fill" className="text-emerald-400 dark:text-emerald-700 shrink-0" />
                     </span>
                   ) : isNow ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-black tracking-wider uppercase px-2.5 py-1 rounded-full bg-white dark:bg-stone-900 text-stone-900 dark:text-amber-300 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs whitespace-nowrap shrink-0">
+                    <span className="inline-flex items-center gap-1 text-xs font-black tracking-wider uppercase px-2.5 py-1 rounded-full bg-white dark:bg-stone-900 text-stone-900 dark:text-amber-300 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs whitespace-nowrap shrink-0">
                       <Sparkle size={11} weight="fill" className="text-amber-500 dark:text-amber-400 shrink-0" />
                       <span>Now</span>
                     </span>
                   ) : isSelected ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-black tracking-wider uppercase px-2.5 py-1 rounded-full bg-stone-900 dark:bg-amber-300 text-white dark:text-stone-950 border-2 border-stone-900 shadow-brutal-xs whitespace-nowrap shrink-0">
+                    <span className="inline-flex items-center gap-1 text-xs font-black tracking-wider uppercase px-2.5 py-1 rounded-full bg-stone-900 dark:bg-amber-300 text-white dark:text-stone-950 border-2 border-stone-900 shadow-brutal-xs whitespace-nowrap shrink-0">
                       <CheckFat size={11} weight="fill" className="text-emerald-400 dark:text-emerald-700 shrink-0" />
                       <span>Selected</span>
                     </span>
@@ -235,7 +235,7 @@ export const MealTypeSelector: React.FC<MealTypeSelectorProps> = ({
 
               {/* Card Footer */}
               <div className="mt-4 pt-3 border-t-2 border-stone-900/15 dark:border-white/20 w-full flex items-center justify-between gap-2 min-w-0">
-                <span className={`text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-xl border whitespace-nowrap shrink-0 ${opt.tagBg}`}>
+                <span className={`text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-xl border whitespace-nowrap shrink-0 ${opt.tagBg}`}>
                   {opt.tagText}
                 </span>
                 <span className="text-xs sm:text-sm font-black text-stone-900 dark:text-stone-100 flex items-center gap-1.5 whitespace-nowrap shrink-0">
@@ -254,7 +254,7 @@ export const MealTypeSelector: React.FC<MealTypeSelectorProps> = ({
           <button
             type="button"
             onClick={() => setShowSnack((prev) => !prev)}
-            className="text-xs font-bold text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 underline underline-offset-2 transition-colors"
+            className="inline-flex items-center justify-center min-h-11 text-xs font-bold text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 underline underline-offset-2 transition-colors"
           >
             {showSnack ? "← Hide snack slot" : "+ Need a snack craving today? Show snack option"}
           </button>

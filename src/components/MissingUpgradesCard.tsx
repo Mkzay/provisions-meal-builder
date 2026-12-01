@@ -27,7 +27,7 @@ export const MissingUpgradesCard: React.FC<MissingUpgradesCardProps> = ({
           <h4 className="font-display font-black text-base text-stone-900 dark:text-stone-100 leading-tight">
             Upgrade Ideas for Next Time
           </h4>
-          <p className="text-[11px] text-stone-600 dark:text-stone-400 font-medium">
+          <p className="text-xs text-stone-600 dark:text-stone-400 font-medium">
             Not currently in your kitchen, but would give this meal optimal balance.
           </p>
         </div>
@@ -46,7 +46,7 @@ export const MissingUpgradesCard: React.FC<MissingUpgradesCardProps> = ({
                   <span className="font-display font-black text-sm text-stone-900 dark:text-stone-100">
                     {upgrade.name}
                   </span>
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white dark:bg-stone-800 border border-stone-900 dark:border-stone-700 text-stone-800 dark:text-stone-200 shadow-xs">
+                  <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white dark:bg-stone-800 border border-stone-900 dark:border-stone-700 text-stone-800 dark:text-stone-200 shadow-xs">
                     {upgrade.role === "Protein" ? "Protein Boost" : "Fiber & Greens"}
                   </span>
                 </div>
@@ -66,7 +66,7 @@ export const MissingUpgradesCard: React.FC<MissingUpgradesCardProps> = ({
                     onQuickRestockUpgrade(upgrade.name, upgrade.role);
                     setRestockedIds((prev) => [...prev, upgrade.id]);
                   }}
-                  className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl font-black text-xs border-2 border-stone-900 dark:border-stone-700 transition-all ${
+                  className={`min-h-11 shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl font-black text-xs border-2 border-stone-900 dark:border-stone-700 transition-all ${
                     isRestocked
                       ? "bg-emerald-300 text-stone-900 dark:bg-emerald-500 dark:text-stone-950 cursor-default"
                       : "bg-white hover:bg-stone-50 text-stone-900 dark:bg-stone-800 dark:hover:bg-stone-700 dark:text-stone-100 shadow-brutal-sm dark:shadow-brutal-dark-sm hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:shadow-none"

@@ -42,7 +42,7 @@ function getDatabaseUrl() {
     }
   }
 
-  for (const [key, value] of Object.entries(process.env)) {
+  for (const value of Object.values(process.env)) {
     if (!value) continue;
     if (value.startsWith("postgres://") || value.startsWith("postgresql://")) {
       return value;
@@ -52,16 +52,34 @@ function getDatabaseUrl() {
   return null;
 }
 
+const MIN_PASSWORD_LENGTH = 12;
+
 async function main() {
   const args = process.argv.slice(2);
-  if (args.length < 3) {
-    console.log("Usage: node scripts/create-user.mjs <username> <password> <owner_name>");
-    console.log("Example: node scripts/create-user.mjs esther mysecretpassword Esther");
-    console.log("Example: node scripts/create-user.mjs mkzay mysecretpassword Mkzay");
+  const resetPassword = args.includes("--reset-password");
+  const positional = args.filter((a) => !a.startsWith("--"));
+
+  if (positional.length < 3) {
+    console.log("Usage: node scripts/create-user.mjs <username> <password> <owner_name> [--reset-password]");
+    console.log("  Creates a new account. It refuses to touch an existing username or reuse an owner name.");
+    console.log("  --reset-password  changes the password of an existing username (owner name is left alone).");
+    console.log("  Tip: pass '-' as the password to read it from the NEW_USER_PASSWORD environment variable,");
+    console.log("  which keeps it out of your shell history.");
     process.exit(1);
   }
 
-  const [username, password, ownerName] = args;
+  const username = positional[0].trim();
+  const password = positional[1] === "-" ? process.env.NEW_USER_PASSWORD || "" : positional[1];
+  const ownerName = positional[2].trim();
+
+  if (!username || !ownerName) {
+    console.error("Error: username and owner name cannot be empty.");
+    process.exit(1);
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    console.error(`Error: password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    process.exit(1);
+  }
 
   const url = getDatabaseUrl();
   if (!url) {
@@ -69,14 +87,9 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`Hashing password with bcrypt for username '${username}'...`);
-  const salt = bcrypt.genSaltSync(10);
-  const passwordHash = bcrypt.hashSync(password, salt);
-
-  console.log("Connecting to Postgres...");
+  const passwordHash = bcrypt.hashSync(password, 12);
   const sql = neon(url);
 
-  // Ensure table exists
   await sql`
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
@@ -87,21 +100,50 @@ async function main() {
     );
   `;
 
-  // Upsert user
+  const existing = await sql`
+    SELECT id, username, owner_name FROM users WHERE LOWER(username) = LOWER(${username}) LIMIT 1;
+  `;
+
+  if (resetPassword) {
+    if (existing.length === 0) {
+      console.error(`Error: no account with username '${username}'.`);
+      process.exit(1);
+    }
+    await sql`UPDATE users SET password_hash = ${passwordHash} WHERE id = ${existing[0].id};`;
+    console.log(`Password updated for '${existing[0].username}' (owner: ${existing[0].owner_name}).`);
+    return;
+  }
+
+  if (existing.length > 0) {
+    console.error(`Error: username '${username}' already exists. Use --reset-password to change its password.`);
+    process.exit(1);
+  }
+
+  // Data is keyed on the account id, so a shared owner name is not a privacy risk any more.
+  // It is still refused: the name is what people see on screen, and until the user-id
+  // migration has run on this database, rows are matched to accounts by this name.
+  const sameOwner = await sql`
+    SELECT username FROM users WHERE LOWER(TRIM(owner_name)) = LOWER(${ownerName}) LIMIT 1;
+  `;
+  if (sameOwner.length > 0) {
+    console.error(
+      `Error: owner name '${ownerName}' is already used by account '${sameOwner[0].username}'. ` +
+        "Pick a different owner name so the two accounts cannot be confused."
+    );
+    process.exit(1);
+  }
+
   const rows = await sql`
     INSERT INTO users (username, password_hash, owner_name)
-    VALUES (${username.trim()}, ${passwordHash}, ${ownerName.trim()})
-    ON CONFLICT (username) DO UPDATE
-    SET password_hash = EXCLUDED.password_hash,
-        owner_name = EXCLUDED.owner_name
+    VALUES (${username}, ${passwordHash}, ${ownerName})
     RETURNING id, username, owner_name, created_at;
   `;
 
-  console.log("✓ User created/updated successfully:");
+  console.log("User created:");
   console.log(rows[0]);
 }
 
 main().catch((err) => {
-  console.error("Failed to create user:", err);
+  console.error("Failed to create user:", err instanceof Error ? err.message : err);
   process.exit(1);
 });

@@ -2,7 +2,6 @@
 
 import { Sparkle, X } from "@/components/icons";
 import {
-  clearNoteDismissal,
   dismissNoteForMealWindow,
   fetchClientCompanionNote,
   isNoteDismissedForMealWindow,
@@ -43,7 +42,7 @@ const THEMES: Record<MealType, { bg: string; iconBg: string; text: string }> = {
   },
 };
 
-export const CompanionNoteCard: React.FC<CompanionNoteCardProps> = ({
+const CompanionNoteCardBody: React.FC<CompanionNoteCardProps> = ({
   mealType,
   owner,
   tags,
@@ -52,16 +51,13 @@ export const CompanionNoteCard: React.FC<CompanionNoteCardProps> = ({
   isDismissible = true,
 }) => {
   const [note, setNote] = useState<string>("");
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isDismissed, setIsDismissed] = useState<boolean>(false);
+  const [isDismissed, setIsDismissed] = useState<boolean>(() => isNoteDismissedForMealWindow(mealType));
+  const [isLoading, setIsLoading] = useState<boolean>(!isDismissed);
 
+  // Runs once per card: the wrapper below remounts the card when the request changes.
   useEffect(() => {
     let active = true;
-    const dismissed = isNoteDismissedForMealWindow(mealType);
-    setIsDismissed(dismissed);
-
-    if (!dismissed) {
-      setIsLoading(true);
+    if (!isNoteDismissedForMealWindow(mealType)) {
       fetchClientCompanionNote(owner, mealType, false, tags, mealTitle)
         .then((text) => {
           if (active) {
@@ -77,7 +73,7 @@ export const CompanionNoteCard: React.FC<CompanionNoteCardProps> = ({
     return () => {
       active = false;
     };
-  }, [mealType, owner, tags?.join(","), mealTitle]);
+  }, [mealType, owner, tags, mealTitle]);
 
   const handleDismiss = () => {
     dismissNoteForMealWindow(mealType);
@@ -106,7 +102,7 @@ export const CompanionNoteCard: React.FC<CompanionNoteCardProps> = ({
             >
               <Sparkle size={14} weight="fill" />
             </div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-stone-900 dark:text-stone-100">
+            <span className="text-xs font-black uppercase tracking-wider text-stone-900 dark:text-stone-100">
               Chef&apos;s Thought · {mealType}
             </span>
           </div>
@@ -117,7 +113,7 @@ export const CompanionNoteCard: React.FC<CompanionNoteCardProps> = ({
               onClick={handleDismiss}
               title="Dismiss for this meal window"
               aria-label="Dismiss note"
-              className="p-1 rounded-md text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 p-1 rounded-md text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
             >
               <X size={13} weight="bold" />
             </button>
@@ -135,3 +131,8 @@ export const CompanionNoteCard: React.FC<CompanionNoteCardProps> = ({
     </AnimatePresence>
   );
 };
+
+/** Keyed on what the note is about, so a new meal or plate starts a fresh card. */
+export const CompanionNoteCard: React.FC<CompanionNoteCardProps> = (props) => (
+  <CompanionNoteCardBody key={[props.owner, props.mealType, props.tags?.join(","), props.mealTitle].join("|")} {...props} />
+);

@@ -1,11 +1,11 @@
 "use client";
 
+import { ModalShell } from "@/components/ModalShell";
 import {
   BowlFood,
   Check,
   CookingPot,
   Egg,
-  Package,
   Plant,
   Plus,
   Sparkle,
@@ -18,7 +18,6 @@ import {
   FoodIdea,
 } from "@/lib/food-ideas-catalogue";
 import { AddSupplyInput, Ingredient, MealType, ReadyMeal } from "@/lib/types";
-import { AnimatePresence, motion } from "framer-motion";
 import React, { useMemo, useState } from "react";
 
 const MEAL_SLOTS: MealType[] = ["Breakfast", "Lunch", "Dinner", "Snack"];
@@ -109,35 +108,15 @@ export const FoodIdeasModal: React.FC<FoodIdeasModalProps> = ({
     }
   };
 
-  React.useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
-      <div
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-stone-900/60 backdrop-blur-xs"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="food-ideas-title"
-      >
-        <motion.div
-          initial={{ opacity: 0, y: 32 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 32 }}
-          transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-          className="relative w-full max-w-2xl max-h-[92dvh] sm:max-h-[88vh] flex flex-col bg-[#FAF8F5] dark:bg-[#141210] border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl shadow-brutal-lg dark:shadow-brutal-dark overflow-hidden"
-        >
+    <ModalShell
+      onClose={onClose}
+      labelledBy="food-ideas-title"
+      panelClassName="relative w-full max-w-2xl max-h-[92dvh] sm:max-h-[88vh] flex flex-col bg-[#FAF8F5] dark:bg-[#141210] border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl shadow-brutal-lg dark:shadow-brutal-dark overflow-hidden"
+    >
           {/* Mobile Pull Bar */}
-          <div className="sm:hidden w-12 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-full mx-auto mt-2.5 mb-0.5 shrink-0" />
-
           {/* Header */}
           <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b-2 border-stone-900 dark:border-stone-700 shrink-0 bg-[#FAF8F5] dark:bg-[#141210] gap-3">
             <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -159,7 +138,7 @@ export const FoodIdeasModal: React.FC<FoodIdeasModalProps> = ({
             <button
               onClick={onClose}
               aria-label="Close food ideas modal"
-              className="p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-xs sm:shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all shrink-0"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-xs sm:shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all shrink-0"
             >
               <X size={18} weight="bold" />
             </button>
@@ -173,7 +152,7 @@ export const FoodIdeasModal: React.FC<FoodIdeasModalProps> = ({
               placeholder="Search foods (e.g. Yam, Salmon, Oats, Stew)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 shadow-brutal-xs dark:shadow-brutal-dark-sm"
+              className="min-h-11 w-full bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 shadow-brutal-xs dark:shadow-brutal-dark-sm"
             />
 
             {/* Category Filter Pills */}
@@ -188,7 +167,7 @@ export const FoodIdeasModal: React.FC<FoodIdeasModalProps> = ({
                     key={id}
                     type="button"
                     onClick={() => setSelectedCategory(id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all border-2 border-stone-900 dark:border-stone-700 ${
+                    className={`min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all border-2 border-stone-900 dark:border-stone-700 ${
                       isActive
                         ? "bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950 shadow-brutal-xs dark:shadow-brutal-dark-sm"
                         : "bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-700"
@@ -215,7 +194,7 @@ export const FoodIdeasModal: React.FC<FoodIdeasModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="mt-2 text-xs font-black text-amber-700 dark:text-amber-400 underline"
+                  className="inline-flex items-center justify-center min-h-11 mt-2 text-xs font-black text-amber-700 dark:text-amber-400 underline"
                 >
                   Clear search
                 </button>
@@ -239,10 +218,10 @@ export const FoodIdeasModal: React.FC<FoodIdeasModalProps> = ({
                             {idea.name}
                           </h4>
                           <div className="flex items-center gap-1 shrink-0">
-                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border border-stone-900 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200">
+                            <span className="text-xs font-black uppercase px-2 py-0.5 rounded-md border border-stone-900 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200">
                               {idea.kind === "ready_meal" ? "Ready Meal" : idea.role === "Main" ? "Anchor Base" : idea.role === "Protein" ? "Protein" : "Greens & Sides"}
                             </span>
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-white dark:bg-stone-800 text-stone-500 dark:text-stone-400 border border-stone-300 dark:border-stone-700">
+                            <span className="text-xs font-bold px-1.5 py-0.5 rounded-md bg-white dark:bg-stone-800 text-stone-500 dark:text-stone-400 border border-stone-300 dark:border-stone-700">
                               {idea.origin}
                             </span>
                           </div>
@@ -257,7 +236,7 @@ export const FoodIdeasModal: React.FC<FoodIdeasModalProps> = ({
                             {idea.nutrientTags.map((nt) => (
                               <span
                                 key={nt}
-                                className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-300 dark:border-stone-700"
+                                className="text-xs font-bold px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-300 dark:border-stone-700"
                               >
                                 {nt}
                               </span>
@@ -265,14 +244,14 @@ export const FoodIdeasModal: React.FC<FoodIdeasModalProps> = ({
                           </div>
                         )}
 
-                        <p className="text-[11px] font-bold text-stone-800 dark:text-amber-200 bg-amber-50/80 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200 dark:border-amber-900/60 mt-2">
+                        <p className="text-xs font-bold text-stone-800 dark:text-amber-200 bg-amber-50/80 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200 dark:border-amber-900/60 mt-2">
                           💡 <span className="font-black text-amber-950 dark:text-amber-300">Pair Idea:</span> {idea.combos}
                         </p>
                       </div>
 
                       <div className="pt-2 border-t border-stone-200 dark:border-stone-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-bold text-stone-400 dark:text-stone-500">For:</span>
+                          <span className="text-xs font-bold text-stone-400 dark:text-stone-500">For:</span>
                           <div className="flex items-center gap-1">
                             {MEAL_SLOTS.map((m) => {
                               const activeMeals = customMeals[idea.id] || idea.suitableMeals;
@@ -284,7 +263,7 @@ export const FoodIdeasModal: React.FC<FoodIdeasModalProps> = ({
                                   disabled={isStocked || isBusy}
                                   onClick={() => toggleIdeaMeal(idea.id, idea.suitableMeals, m)}
                                   title={`Toggle ${m}`}
-                                  className={`text-[10px] font-black w-5 h-5 rounded flex items-center justify-center border transition-all ${
+                                  className={`min-h-11 text-xs font-black w-5 h-5 rounded flex items-center justify-center border transition-all ${
                                     isSelected
                                       ? "bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950 border-stone-900 dark:border-stone-800"
                                       : "bg-stone-100 dark:bg-stone-800 text-stone-400 dark:text-stone-500 border-stone-200 dark:border-stone-700 hover:text-stone-700 dark:hover:text-stone-300"
@@ -307,7 +286,7 @@ export const FoodIdeasModal: React.FC<FoodIdeasModalProps> = ({
                             type="button"
                             onClick={() => handleStock(idea)}
                             disabled={isBusy}
-                            className="inline-flex items-center gap-1 text-xs font-black text-stone-900 dark:text-stone-950 bg-amber-300 dark:bg-amber-400 hover:bg-amber-200 dark:hover:bg-amber-300 px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-amber-700 shadow-2xs active:translate-x-0.5 active:translate-y-0.5 transition-all disabled:opacity-50"
+                            className="min-h-11 inline-flex items-center gap-1 text-xs font-black text-stone-900 dark:text-stone-950 bg-amber-300 dark:bg-amber-400 hover:bg-amber-200 dark:hover:bg-amber-300 px-3 py-1.5 rounded-xl border-2 border-stone-900 dark:border-amber-700 shadow-2xs active:translate-x-0.5 active:translate-y-0.5 transition-all disabled:opacity-50"
                           >
                             <Plus size={13} weight="bold" />
                             <span>{isBusy ? "Adding..." : idea.kind === "ready_meal" ? "+ Stock Meal" : "+ Stock Item"}</span>
@@ -329,13 +308,11 @@ export const FoodIdeasModal: React.FC<FoodIdeasModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2 rounded-xl font-bold text-xs bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-950 border-2 border-stone-900 dark:border-stone-950 shadow-brutal-sm hover:bg-stone-800 dark:hover:bg-amber-300 transition-all"
+              className="inline-flex items-center justify-center min-h-11 px-5 py-2 rounded-xl font-bold text-xs bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-950 border-2 border-stone-900 dark:border-stone-950 shadow-brutal-sm hover:bg-stone-800 dark:hover:bg-amber-300 transition-all"
             >
               Done
             </button>
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        </ModalShell>
   );
 };

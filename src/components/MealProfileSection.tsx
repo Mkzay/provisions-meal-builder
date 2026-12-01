@@ -13,7 +13,8 @@ import {
   saveClientProfile,
 } from "@/lib/profile-storage";
 import { MealProfile, NutrientTag, UserGoal } from "@/lib/types";
-import React, { useEffect, useState } from "react";
+import { showToast } from "@/lib/toast";
+import React, { useEffect, useRef, useState } from "react";
 
 interface MealProfileSectionProps {
   owner?: string;
@@ -98,7 +99,6 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
 
   useEffect(() => {
     let active = true;
-    setIsLoading(true);
     fetchClientProfile(owner)
       .then((existing) => {
         if (!active || !existing) return;
@@ -161,7 +161,7 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
         date: new Date().toISOString().slice(0, 10),
         weight: validWeight,
         unit: "kg",
-      }).catch(() => {});
+      }).catch(() => showToast({ tone: "error", message: "Your profile saved, but the weight wasn't added to your log." }));
     }
 
     setIsSaving(false);
@@ -175,8 +175,14 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
     }
   };
 
+  // The Hub's footer button saves through this. It must call the latest handleSave:
+  // registering it once froze the form's first values, so typed changes were not sent.
+  const latestSave = useRef(handleSave);
   useEffect(() => {
-    onRegisterSave?.(() => handleSave());
+    latestSave.current = handleSave;
+  });
+  useEffect(() => {
+    onRegisterSave?.(() => latestSave.current());
   }, [onRegisterSave]);
 
   useEffect(() => {
@@ -184,7 +190,7 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
   }, [isSaving, justSaved, onSaveStateChange]);
 
   return (
-    <div className="space-y-4">
+    <div className={`space-y-4 transition-opacity ${isLoading ? "opacity-60 pointer-events-none" : ""}`} aria-busy={isLoading}>
       {/* Owner Notice */}
       <div className="flex items-center justify-between p-3.5 bg-white dark:bg-stone-900 rounded-2xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs">
         <div className="flex items-center gap-2">
@@ -194,7 +200,7 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
             {owner}
           </span>
         </div>
-        <span className="text-[10px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+        <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">
           Single User Setup
         </span>
       </div>
@@ -202,13 +208,13 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
       {/* Goal Picker */}
       <div className="space-y-2">
         <div className="flex items-center justify-between px-0.5">
-          <label className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 block">
+          <p id="profile-goal" className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 block">
             Current Eating Goal
-          </label>
-          <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400">Choose 1</span>
+          </p>
+          <span className="text-xs font-bold text-stone-500 dark:text-stone-400">Choose 1</span>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5">
+        <div role="group" aria-labelledby="profile-goal" className="grid grid-cols-1 gap-2.5">
           {GOAL_OPTIONS.map((item) => {
             const isSelected = selectedGoal === item.goal;
             return (
@@ -220,7 +226,7 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
                   setSelectedGoal(item.goal);
                   handleSave({ goal: item.goal });
                 }}
-                className={`w-full text-left p-3.5 rounded-2xl border-2 border-stone-900 dark:border-stone-700 transition-all flex items-start justify-between gap-3 ${
+                className={`min-h-11 w-full text-left p-3.5 rounded-2xl border-2 border-stone-900 dark:border-stone-700 transition-all flex items-start justify-between gap-3 ${
                   isSelected
                     ? "bg-amber-200 dark:bg-amber-950/80 dark:border-amber-500/80 shadow-brutal-sm -translate-y-0.5"
                     : "bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 shadow-xs"
@@ -231,7 +237,7 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
                     <span className="font-display font-black text-sm text-stone-900 dark:text-stone-100">
                       {item.label}
                     </span>
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/80 dark:bg-stone-800 border border-stone-900/30 dark:border-stone-700 text-stone-700 dark:text-stone-300">
+                    <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/80 dark:bg-stone-800 border border-stone-900/30 dark:border-stone-700 text-stone-700 dark:text-stone-300">
                       {item.badge}
                     </span>
                   </div>
@@ -256,16 +262,16 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
       {/* Meals Per Day Configuration */}
       <div className="space-y-2">
         <div className="flex items-center justify-between px-0.5">
-          <label className="text-xs font-black uppercase tracking-wider text-stone-900 dark:text-stone-100">
+          <p id="profile-meals-per-day" className="text-xs font-black uppercase tracking-wider text-stone-900 dark:text-stone-100">
             Meals Per Day
-          </label>
-          <span className="text-[10px] font-bold text-stone-500 dark:text-stone-400">Daily rhythm</span>
+          </p>
+          <span className="text-xs font-bold text-stone-500 dark:text-stone-400">Daily rhythm</span>
         </div>
         <p className="text-xs text-stone-600 dark:text-stone-400">
           How many meals you aim to eat daily (calibrates target intake and reminders).
         </p>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div role="group" aria-labelledby="profile-meals-per-day" className="grid grid-cols-3 gap-2">
           {[
             { count: 2, label: "2", sub: "Two Meals" },
             { count: 3, label: "3", sub: "No Snack" },
@@ -281,14 +287,14 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
                   setMealsPerDay(item.count);
                   handleSave({ mealsPerDay: item.count });
                 }}
-                className={`py-2.5 px-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-center transition-all flex flex-col items-center justify-center ${
+                className={`min-h-11 py-2.5 px-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-center transition-all flex flex-col items-center justify-center ${
                   isSelected
                     ? "bg-amber-200 dark:bg-amber-400 shadow-brutal-xs -translate-y-0.5 font-black text-stone-900 dark:text-stone-950"
                     : "bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 font-bold text-stone-700 dark:text-stone-300 shadow-xs"
                 }`}
               >
                 <span className="text-base font-black font-display leading-tight">{item.label}</span>
-                <span className="text-[10px] font-bold tracking-tight text-stone-600 dark:text-stone-400 mt-0.5 leading-none">
+                <span className="text-xs font-bold tracking-tight text-stone-600 dark:text-stone-400 mt-0.5 leading-none">
                   {item.sub}
                 </span>
               </button>
@@ -299,10 +305,10 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
         {mealsPerDay === 2 && (
           <div className="mt-2.5 p-2.5 bg-stone-50 dark:bg-stone-900 rounded-2xl border-2 border-stone-900 dark:border-stone-700 space-y-1.5">
             <div className="flex items-center justify-between px-0.5">
-              <span className="text-[10px] font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
+              <span className="text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
                 2-Meal Combination
               </span>
-              <span className="text-[10px] font-bold text-stone-500 dark:text-stone-400">Pick daily cadence</span>
+              <span className="text-xs font-bold text-stone-500 dark:text-stone-400">Pick daily cadence</span>
             </div>
             <div className="grid grid-cols-3 gap-1.5">
               {[
@@ -314,7 +320,7 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
                   key={sch.id}
                   type="button"
                   onClick={() => handleScheduleSelect(sch.id)}
-                  className={`py-2 px-1 rounded-xl text-[11px] font-black border-2 border-stone-900 dark:border-stone-700 transition-all text-center leading-tight ${
+                  className={`inline-flex items-center justify-center min-h-11 py-2 px-1 rounded-xl text-xs font-black border-2 border-stone-900 dark:border-stone-700 transition-all text-center leading-tight ${
                     twoMealSchedule === sch.id
                       ? "bg-amber-300 dark:bg-amber-400 shadow-brutal-xs -translate-y-0.5 text-stone-900 dark:text-stone-950"
                       : "bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300"
@@ -332,17 +338,17 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
       <div className="space-y-2">
         <div>
           <div className="flex items-center justify-between">
-            <label className="text-xs font-black uppercase tracking-wider text-stone-900 dark:text-stone-100">
+            <p id="profile-nutrients" className="text-xs font-black uppercase tracking-wider text-stone-900 dark:text-stone-100">
               Nutrient Priorities (Optional)
-            </label>
-            <span className="text-[10px] font-bold text-stone-500 dark:text-stone-400">Multi-select</span>
+            </p>
+            <span className="text-xs font-bold text-stone-500 dark:text-stone-400">Multi-select</span>
           </div>
           <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
             Steers meal suggestions toward pairings that hit these qualities.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div role="group" aria-labelledby="profile-nutrients" className="grid grid-cols-2 gap-2">
           {NUTRIENT_OPTIONS.map((item) => {
             const isSelected = selectedPriorities.includes(item.tag);
             return (
@@ -350,7 +356,7 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
                 key={item.tag}
                 type="button"
                 onClick={() => togglePriority(item.tag)}
-                className={`text-left p-2.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 transition-all flex flex-col justify-between ${
+                className={`min-h-11 text-left p-2.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 transition-all flex flex-col justify-between ${
                   isSelected
                     ? "bg-amber-200 dark:bg-amber-950/80 dark:border-amber-500/80 text-stone-900 dark:text-amber-100 shadow-brutal-xs -translate-y-0.5"
                     : "bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-900 dark:text-stone-100"
@@ -369,7 +375,7 @@ export const MealProfileSection: React.FC<MealProfileSectionProps> = ({
                 <div className="font-display font-black text-xs text-stone-900 dark:text-stone-100 leading-tight">
                   {item.label}
                 </div>
-                <div className="text-[10px] text-stone-600 dark:text-stone-300 font-medium leading-tight mt-0.5">
+                <div className="text-xs text-stone-600 dark:text-stone-300 font-medium leading-tight mt-0.5">
                   {item.desc}
                 </div>
               </button>

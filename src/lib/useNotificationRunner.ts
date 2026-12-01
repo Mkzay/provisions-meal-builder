@@ -9,7 +9,10 @@ import { checkAndDispatchScheduledReminders } from "./notifications";
  */
 export function useNotificationRunner(owner?: string, missingItems?: string[]) {
   const missingItemsRef = useRef(missingItems);
-  missingItemsRef.current = missingItems;
+
+  useEffect(() => {
+    missingItemsRef.current = missingItems;
+  }, [missingItems]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

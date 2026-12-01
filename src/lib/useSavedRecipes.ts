@@ -2,38 +2,55 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
+import { describeFailure, restoreAt, sendJson } from "./api-client";
+import { showToast } from "./toast";
 import { CreateSavedRecipeInput, SavedRecipe, UpdateSavedRecipeInput } from "./types";
+
+/** Loads the saved recipes. Returns null (after telling the person) when they could not be loaded. */
+async function fetchRecipeList(): Promise<SavedRecipe[] | null> {
+  try {
+    const res = await fetch("/api/notion/recipes", { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      return Array.isArray(data.recipes) ? data.recipes : null;
+    }
+    if (res.status !== 401) {
+      showToast({ tone: "error", message: "Couldn't load your saved recipes. Close and reopen the app to try again." });
+    }
+  } catch (err) {
+    console.error("Failed to fetch saved recipes:", err);
+    showToast({ tone: "error", message: "Couldn't load your saved recipes. You seem to be offline." });
+  }
+  return null;
+}
 
 export function useSavedRecipes() {
   const { data: session, status } = useSession();
   const [savedRecipes, setSavedRecipes] = useState<SavedRecipe[]>([]);
   const [isOpen, setIsOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
   const fetchRecipes = useCallback(async () => {
     if (status !== "authenticated") return;
     setIsLoading(true);
-    try {
-      const res = await fetch("/api/notion/recipes", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.recipes)) {
-          setSavedRecipes(data.recipes);
-        }
-      }
-    } catch (err) {
-      console.error("Failed to fetch saved recipes:", err);
-    } finally {
-      setIsLoading(false);
-    }
+    const list = await fetchRecipeList();
+    if (list) setSavedRecipes(list);
+    setIsLoading(false);
   }, [status]);
 
   useEffect(() => {
-    if (status === "authenticated") {
-      fetchRecipes();
-    }
-  }, [status, fetchRecipes]);
+    if (status !== "authenticated") return;
+    let active = true;
+    void fetchRecipeList().then((list) => {
+      if (!active) return;
+      if (list) setSavedRecipes(list);
+      setIsLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [status]);
 
   const createRecipe = useCallback(
     async (input: CreateSavedRecipeInput): Promise<{ success: boolean; id?: string }> => {
@@ -66,10 +83,12 @@ export function useSavedRecipes() {
           return { success: true, id: data.id };
         }
         setSavedRecipes((prev) => prev.filter((r) => r.id !== tempId));
+        showToast({ tone: "error", message: `${input.name} wasn't saved. Please try again.` });
         return { success: false };
       } catch (err) {
         console.error("Failed to create saved recipe:", err);
         setSavedRecipes((prev) => prev.filter((r) => r.id !== tempId));
+        showToast({ tone: "error", message: `${input.name} wasn't saved. You seem to be offline.` });
         return { success: false };
       } finally {
         setIsSaving(false);
@@ -111,10 +130,12 @@ export function useSavedRecipes() {
           return { success: true };
         }
         await fetchRecipes();
+        showToast({ tone: "error", message: "Your recipe changes weren't saved. Please try again." });
         return { success: false };
       } catch (err) {
         console.error("Failed to update saved recipe:", err);
         await fetchRecipes();
+        showToast({ tone: "error", message: "Your recipe changes weren't saved. You seem to be offline." });
         return { success: false };
       } finally {
         setIsSaving(false);
@@ -125,25 +146,30 @@ export function useSavedRecipes() {
 
   const deleteRecipe = useCallback(
     async (id: string): Promise<{ success: boolean }> => {
-      // Optimistic delete
+      const index = savedRecipes.findIndex((r) => r.id === id);
+      if (index < 0) return { success: false };
+      const removed = [{ item: savedRecipes[index], index }];
+      const name = savedRecipes[index].name;
+      const putBack = () => setSavedRecipes((prev) => restoreAt(prev, removed));
+
       setSavedRecipes((prev) => prev.filter((r) => r.id !== id));
-      try {
-        const res = await fetch(`/api/notion/recipes?id=${encodeURIComponent(id)}`, {
-          method: "DELETE",
-        });
-        if (!res.ok) {
-          // Re-fetch on failure to rollback
-          await fetchRecipes();
-          return { success: false };
-        }
-        return { success: true };
-      } catch (err) {
-        console.error("Failed to delete saved recipe:", err);
-        await fetchRecipes();
-        return { success: false };
-      }
+
+      // Nothing is deleted on the server until the Undo window closes.
+      showToast({
+        message: `${name} deleted.`,
+        actionLabel: "Undo",
+        onAction: putBack,
+        onExpire: () => {
+          void sendJson(`/api/notion/recipes?id=${encodeURIComponent(id)}`, "DELETE", undefined, { keepalive: true }).then((result) => {
+            if (result.ok) return;
+            putBack();
+            showToast({ tone: "error", message: `${name} wasn't deleted, so it's back in your recipes. ${describeFailure(result.reason)}` });
+          });
+        },
+      });
+      return { success: true };
     },
-    [fetchRecipes]
+    [savedRecipes]
   );
 
   return {

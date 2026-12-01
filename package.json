@@ -6,21 +6,20 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:migrate-notion": "npx tsx scripts/migrate-notion-to-neon.ts"
+    "db:check-user-ids": "node scripts/check-user-ids.mjs",
+    "db:repair-early-migration": "node scripts/repair-early-migration.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
-    "@notionhq/client": "^2.2.15",
     "@phosphor-icons/react": "^2.1.10",
-    "@types/bcryptjs": "^2.4.6",
     "bcryptjs": "^3.0.3",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "framer-motion": "^12.4.7",
-    "lucide-react": "^1.16.0",
-    "next": "^15.1.0",
+    "next": "^16.4.6",
     "next-auth": "^5.0.0-beta.32",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -32,9 +31,11 @@
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
     "autoprefixer": "^10.4.20",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
-    "vitest": "^3.0.5"
+    "vitest": "^5.1.0"
   }
 }

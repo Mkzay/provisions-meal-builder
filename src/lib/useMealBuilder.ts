@@ -1,17 +1,57 @@
 import { getDefaultMealTypeByHour, getAvailableMains, getAvailableReadyMeals } from "./flow-logic";
-import { applyOptimisticLeftover, getOfflineOutbox, loadCachedCatalogue, queueOfflineMutation, replayOfflineMutations, saveCachedCatalogue, saveOfflineOutbox } from "./offline-storage";
+import { applyOptimisticLeftover, attachRatingToQueuedLog, getOfflineOutbox, loadCachedCatalogue, newItemId, queueOfflineMutation, replayOfflineMutations, replayTarget, saveCachedCatalogue, saveOfflineOutbox } from "./offline-storage";
 import { findBestPairings } from "./pairings";
 import { suggestNutrientAwareCombo } from "./nutrient-curation";
 import { getClientProfileCached } from "./profile-storage";
 import { SEED_CATALOGUE } from "./seed-data";
-import { AddSupplyInput, EMPTY_CATALOGUE, Ingredient, KitchenCatalogue, LeftoverDecision, MealLogEntry, MealRating, MealSource, MealType, NutrientTag, PairingResult, RatedMealRecord, ReadyMeal, SavedRecipe } from "./types";
-import { useEffect, useState } from "react";
+import { AddSupplyInput, EMPTY_CATALOGUE, Ingredient, SupplyUpdates, KitchenCatalogue, LeftoverDecision, MealLogEntry, MealRating, MealSource, MealType, NutrientTag, PairingResult, RatedMealRecord, ReadyMeal, SavedRecipe } from "./types";
+import { canRetryLater, describeFailure, restoreAt, SAVED_ON_DEVICE_MESSAGE, sendJson } from "./api-client";
+import { showToast } from "./toast";
+import { useEffect, useRef, useState } from "react";
+import { useSyncStatus } from "./useSyncStatus";
+
+/** Applies an edit to an item on screen, turning a cleared energy value into "not set". */
+function applySupplyUpdates<T extends Ingredient | ReadyMeal>(item: T, updates: SupplyUpdates): T {
+  const { kcalPer100g, kcalSource, ...rest } = updates;
+  const next = { ...item, ...rest } as T;
+  if (kcalPer100g === null) {
+    delete next.kcalPer100g;
+    delete next.kcalSource;
+  } else if (kcalPer100g !== undefined) {
+    next.kcalPer100g = kcalPer100g;
+    next.kcalSource = kcalSource ?? "Entered by you";
+  }
+  return next;
+}
 
 export type FlowStep = "meal_type" | "ready_meal" | "mode_select" | "manual_pick" | "pairing" | "confirm";
 
+let replayInFlight: Promise<void> | null = null;
+
+/**
+ * Sends the changes waiting on this device, oldest first. One run at a time, so a
+ * reconnect and a tap on "Sync now" never send the same change twice.
+ */
+function replayOutbox(): Promise<void> {
+  if (replayInFlight) return replayInFlight;
+  replayInFlight = replayOfflineMutations(getOfflineOutbox(), async (entry) => {
+    const target = replayTarget(entry);
+    const result = await sendJson(target.url, target.method, target.body);
+    if (result.ok) return true;
+    if (canRetryLater(result.reason) || result.reason === "auth") return false;
+    // The server will never accept this one. Drop it so it cannot block the queue, and say so.
+    showToast({ tone: "error", message: "One change saved on this device couldn't be synced and was dropped." });
+    return true;
+  })
+    .then((remaining) => saveOfflineOutbox(remaining))
+    .finally(() => { replayInFlight = null; });
+  return replayInFlight;
+}
+
 export function useMealBuilder(owner: string = "User", nutrientPriorities?: NutrientTag[], savedRecipes?: SavedRecipe[]) {
-  const [catalogue, setCatalogue] = useState<KitchenCatalogue>(EMPTY_CATALOGUE);
-  const [isClientReady, setIsClientReady] = useState(false), [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [catalogue, setCatalogue] = useState<KitchenCatalogue>(() => (typeof window === "undefined" ? EMPTY_CATALOGUE : loadCachedCatalogue(owner)));
+  const isClientReady = typeof window !== "undefined";
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false), [isAddSupplyOpen, setIsAddSupplyOpen] = useState(false);
   const [mealType, setMealType] = useState<MealType>(() => getDefaultMealTypeByHour(new Date().getHours(), getClientProfileCached(owner)?.mealsPerDay));
   const [currentStep, setCurrentStep] = useState<FlowStep>("meal_type"), [selectedSource, setSelectedSource] = useState<MealSource>("Built");
@@ -22,37 +62,48 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
   const [isLeftoverModalOpen, setIsLeftoverModalOpen] = useState(false), [isLogging, setIsLogging] = useState(false);
   const [ratedHistory, setRatedHistory] = useState<RatedMealRecord[]>([]);
   const [activeLogId, setActiveLogId] = useState<string | undefined>(), [isRatingCardOpen, setIsRatingCardOpen] = useState(false);
+  // Set when the meal was saved on this device only; a rating then rides along with it.
+  const [queuedLogId, setQueuedLogId] = useState<string | undefined>();
+
+  // True while the screen shows the copy saved on this device because the latest couldn't be loaded.
+  const [catalogueLoadFailed, setCatalogueLoadFailed] = useState(false);
+  const { isOnline, pendingChanges } = useSyncStatus();
 
   useEffect(() => {
-    const cached = loadCachedCatalogue(owner);
-    setCatalogue(cached);
-    setIsClientReady(true);
+    fetch("/api/notion/catalogue")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((fresh) => { if (fresh) { setCatalogue(fresh); saveCachedCatalogue(fresh, owner); setCatalogueLoadFailed(false); } })
+      // The sync badge says so; a toast as well would repeat it.
+      .catch(() => setCatalogueLoadFailed(true));
 
-    fetch(`/api/notion/catalogue?owner=${encodeURIComponent(owner)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((fresh) => { if (fresh) { setCatalogue(fresh); saveCachedCatalogue(fresh, owner); } })
-      .catch((err) => console.log("Using cached catalogue snapshot:", err));
-
-    fetch(`/api/notion/log?owner=${encodeURIComponent(owner)}`)
+    fetch("/api/notion/log")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => data?.ratings && setRatedHistory(data.ratings))
-      .catch(() => {});
+      .catch(() => { /* Past ratings only tune suggestions; the app works without them. */ });
   }, [owner]);
 
+  // Always the latest refresh, for the reconnect handler below (registered once).
+  const refreshAfterSync = useRef<() => void>(() => {});
   useEffect(() => {
-    const replay = async () => {
-      const remaining = await replayOfflineMutations(getOfflineOutbox(), async (entry) => {
-        const endpoint = entry.type === "log" ? "/api/notion/log" : entry.type === "leftovers" ? "/api/notion/leftovers" : "/api/notion/supplies";
-        try {
-          const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry.payload) });
-          return response.ok;
-        } catch { return false; }
-      });
-      saveOfflineOutbox(remaining);
+    refreshAfterSync.current = () => {
+      fetch("/api/notion/catalogue")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((fresh: KitchenCatalogue | null) => { if (fresh) { setCatalogue(fresh); saveCachedCatalogue(fresh, owner); setCatalogueLoadFailed(false); } })
+        .catch(() => { /* Still offline: the badge keeps saying so. */ });
     };
-    void replay();
-    window.addEventListener("online", replay);
-    return () => window.removeEventListener("online", replay);
+  }, [owner]);
+
+  // Sends what waited on this device, then loads the kitchen as the server now has it.
+  const syncNow = (): Promise<void> => replayOutbox().then(() => refreshAfterSync.current());
+  const syncNowRef = useRef(syncNow);
+  useEffect(() => { syncNowRef.current = syncNow; });
+
+  useEffect(() => {
+    // The first run only sends; the catalogue is already loading above.
+    void replayOutbox();
+    const onReconnect = () => void syncNowRef.current();
+    window.addEventListener("online", onReconnect);
+    return () => window.removeEventListener("online", onReconnect);
   }, []);
 
   const availableReadyMeals = getAvailableReadyMeals(catalogue.readyMeals, mealType);
@@ -63,13 +114,16 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
 
   const handleRefreshCatalogue = async () => {
     try {
-      const res = await fetch(`/api/notion/catalogue?owner=${encodeURIComponent(owner)}`);
+      const res = await fetch("/api/notion/catalogue");
       if (res.ok) {
         const fresh: KitchenCatalogue = await res.json();
         setCatalogue(fresh);
         saveCachedCatalogue(fresh, owner);
+        setCatalogueLoadFailed(false);
+        return;
       }
     } catch (e) { console.error("Refresh failed:", e); }
+    showToast({ tone: "error", message: "Couldn't refresh your kitchen. Showing what's saved on this device." });
   };
 
   const handleSeedStarterIngredients = async () => {
@@ -81,10 +135,11 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
         saveCachedCatalogue(fresh, owner);
         return;
       }
-    } catch {}
+    } catch { /* Fall through to the device-only starter kitchen below, which tells the person. */ }
     const fallback: KitchenCatalogue = { ...EMPTY_CATALOGUE, ingredients: SEED_CATALOGUE.ingredients.map((i) => ({ ...i, owner })), readyMeals: [] };
     setCatalogue(fallback);
     saveCachedCatalogue(fallback, owner);
+    showToast({ tone: "error", message: "Starter kitchen added on this device only. It couldn't be saved to your account." });
   };
 
   const handleResetToHome = () => {
@@ -111,18 +166,20 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
 
   const handleBypassReadyMeal = () => setCurrentStep("mode_select");
 
-  const handleSuggestForMe = () => {
-    if (availableMains.length === 0) return;
+  /** Picks a plate for the given meal type and opens it. Returns false when nothing fits. */
+  const suggestFor = (type: MealType): boolean => {
+    const mains = getAvailableMains(catalogue.ingredients, type);
+    if (mains.length === 0) return false;
     const activePriorities = nutrientPriorities || getClientProfileCached(owner)?.nutrientPriorities;
     const combo = suggestNutrientAwareCombo({
-      availableMains,
+      availableMains: mains,
       allIngredients: catalogue.ingredients,
-      mealType,
+      mealType: type,
       nutrientPriorities: activePriorities,
       ratedHistory,
       savedRecipes,
     });
-    if (!combo) return;
+    if (!combo) return false;
 
     setSelectedMain(combo.main);
     setPairingResult(combo.pairings);
@@ -132,6 +189,24 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     setSelectedSource("Built");
     setSelectedReadyMeal(undefined);
     setCurrentStep("pairing");
+    return true;
+  };
+
+  const handleSuggestForMe = () => {
+    suggestFor(mealType);
+  };
+
+  /**
+   * One tap from the home screen. Ready food comes first, as everywhere else in the app;
+   * otherwise it goes straight to a suggested plate, skipping the two choice screens.
+   */
+  const handleDecideForMe = (type: MealType) => {
+    setMealType(type);
+    if (getAvailableReadyMeals(catalogue.readyMeals, type).length > 0) {
+      setCurrentStep("ready_meal");
+      return;
+    }
+    if (!suggestFor(type)) setCurrentStep("mode_select");
   };
 
   const handleCookSavedRecipe = (recipe: SavedRecipe) => {
@@ -218,70 +293,119 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
       owner,
     };
 
-    try {
-      const res = await fetch("/api/notion/log", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(entry),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.id) setActiveLogId(data.id);
-      }
-    } catch {
-      queueOfflineMutation("log", entry);
-    } finally {
-      setIsLogging(false);
-      setIsLeftoverModalOpen(true);
+    // A new meal must not inherit the last meal's log id (ratings attach to it).
+    setActiveLogId(undefined);
+    setQueuedLogId(undefined);
+    const result = await sendJson<{ id?: string }>("/api/notion/log", "POST", entry);
+    if (result.ok) {
+      if (result.data?.id) setActiveLogId(result.data.id);
+    } else if (canRetryLater(result.reason)) {
+      setQueuedLogId(queueOfflineMutation("log", entry));
+      showToast({ message: SAVED_ON_DEVICE_MESSAGE });
+    } else {
+      showToast({ tone: "error", message: `This meal wasn't added to your log. ${describeFailure(result.reason)}` });
     }
+    setIsLogging(false);
+    setIsLeftoverModalOpen(true);
   };
 
   const handleSubmitLeftoverDecision = async (decision: LeftoverDecision) => {
-    const payload = { ...decision, owner: decision.owner || owner };
+    const makesReadyMeal = decision.source === "Built" && decision.hadLeftovers;
+    const payload = {
+      ...decision,
+      owner: decision.owner || owner,
+      newReadyMealId: makesReadyMeal ? decision.newReadyMealId || newItemId("ready_meal") : undefined,
+    };
+    const before = catalogue;
     const updated = applyOptimisticLeftover(catalogue, payload);
     setCatalogue(updated);
 
-    try {
-      await fetch("/api/notion/leftovers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-    } catch {
+    const result = await sendJson("/api/notion/leftovers", "POST", payload);
+    if (result.ok) return;
+    if (canRetryLater(result.reason)) {
       queueOfflineMutation("leftovers", payload);
+      showToast({ message: SAVED_ON_DEVICE_MESSAGE });
+      return;
     }
+    // Put the ready meals back the way they were: the server did not record this.
+    setCatalogue((prev) => {
+      const reverted = { ...prev, readyMeals: before.readyMeals };
+      saveCachedCatalogue(reverted, owner);
+      return reverted;
+    });
+    showToast({ tone: "error", message: `Your leftovers weren't saved. ${describeFailure(result.reason)}` });
   };
 
   const handleQuickAddStaples = (staples: Ingredient[]) => {
     const nextIngredients = [...catalogue.ingredients];
-    for (const staple of staples) {
-      const idx = nextIngredients.findIndex((i) => i.name.toLowerCase() === staple.name.toLowerCase());
-      if (idx >= 0) {
-        nextIngredients[idx] = { ...nextIngredients[idx], available: true };
+    const toMarkAvailable: string[] = [];
+    const toCreate: Array<{ tempId: string; input: AddSupplyInput }> = [];
+
+    staples.forEach((staple) => {
+      const existingIdx = nextIngredients.findIndex((i) => i.name.toLowerCase() === staple.name.toLowerCase());
+      if (existingIdx >= 0) {
+        if (!nextIngredients[existingIdx].available) toMarkAvailable.push(nextIngredients[existingIdx].id);
+        nextIngredients[existingIdx] = { ...nextIngredients[existingIdx], available: true };
       } else {
-        nextIngredients.push({ ...staple, owner: staple.owner || owner });
+        const tempId = newItemId("ingredient");
+        nextIngredients.push({ ...staple, id: tempId, owner, available: true });
+        toCreate.push({
+          tempId,
+          input: { id: tempId, kind: "ingredient", name: staple.name, role: staple.role, mealTypes: staple.mealTypes, available: true },
+        });
       }
-    }
+    });
+
     const nextCatalogue = { ...catalogue, ingredients: nextIngredients };
     setCatalogue(nextCatalogue);
     saveCachedCatalogue(nextCatalogue, owner);
     setCurrentStep("meal_type");
+
+    // The drawer writes to the real catalogue, not only to this device.
+    const sends: Array<Promise<"saved" | "queued" | "failed">> = [];
+    for (const id of toMarkAvailable) {
+      sends.push(sendJson("/api/notion/supplies", "PATCH", { id, available: true }).then((r) => (r.ok ? "saved" : "failed")));
+    }
+    for (const { tempId, input } of toCreate) {
+      sends.push(
+        sendJson<{ id?: string }>("/api/notion/supplies", "POST", input).then((r) => {
+          if (r.ok) {
+            const newId = r.data?.id;
+            if (newId) {
+              setCatalogue((prev) => {
+                const updated = { ...prev, ingredients: prev.ingredients.map((i) => (i.id === tempId ? { ...i, id: newId } : i)) };
+                saveCachedCatalogue(updated, owner);
+                return updated;
+              });
+            }
+            return "saved";
+          }
+          if (canRetryLater(r.reason)) { queueOfflineMutation("supplies", input); return "queued"; }
+          return "failed";
+        })
+      );
+    }
+    void Promise.all(sends).then((outcomes) => {
+      if (outcomes.includes("failed")) showToast({ tone: "error", message: "Some staples were added on this device only. They couldn't be saved to your account." });
+      else if (outcomes.includes("queued")) showToast({ message: SAVED_ON_DEVICE_MESSAGE });
+    });
   };
 
   const handleAddBulkSupplies = async (inputs: AddSupplyInput[]): Promise<Array<{ success: boolean; id?: string }>> => {
     if (!inputs.length) return [];
     let nextCatalogue = { ...catalogue };
-    const now = Date.now();
     const newIngredients: Ingredient[] = [];
     const newReadyMeals: ReadyMeal[] = [];
+    // Each item gets its id here, on the device, and the server keeps it.
+    const ids = inputs.map((inp) => inp.id || newItemId(inp.kind));
 
     inputs.forEach((inp, idx) => {
       const sOwner = inp.owner || owner;
       const isAvail = inp.available !== undefined ? inp.available : true;
       if (inp.kind === "ingredient") {
-        newIngredients.push({ id: `ing-${now}-${idx}`, name: inp.name, mealTypes: inp.mealTypes, role: inp.role || "Main", owner: sOwner, available: isAvail });
+        newIngredients.push({ id: ids[idx], name: inp.name, mealTypes: inp.mealTypes, role: inp.role || "Main", owner: sOwner, available: isAvail });
       } else {
-        newReadyMeals.push({ id: `ready-${now}-${idx}`, name: inp.name, mealTypes: inp.mealTypes, owner: sOwner, available: isAvail });
+        newReadyMeals.push({ id: ids[idx], name: inp.name, mealTypes: inp.mealTypes, owner: sOwner, available: isAvail });
       }
     });
 
@@ -290,32 +414,53 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     setCatalogue(nextCatalogue);
     saveCachedCatalogue(nextCatalogue, owner);
 
-    const outcomes = await Promise.allSettled(
-      inputs.map(async (inp, idx) => {
-        const supplyInput = { ...inp, owner: inp.owner || owner };
-        try {
-          const res = await fetch("/api/notion/supplies", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(supplyInput) });
-          if (res.ok) {
-            const data = await res.json();
-            if (data?.id) {
-              const tempId = inp.kind === "ingredient" ? `ing-${now}-${idx}` : `ready-${now}-${idx}`;
-              setCatalogue((prev) => {
-                const updated = {
-                  ...prev,
-                  ingredients: prev.ingredients.map((i) => (i.id === tempId ? { ...i, id: data.id } : i)),
-                  readyMeals: prev.readyMeals.map((m) => (m.id === tempId ? { ...m, id: data.id } : m)),
-                };
-                saveCachedCatalogue(updated, owner);
-                return updated;
-              });
-              return { success: true, id: data.id as string };
-            }
-          }
-        } catch { queueOfflineMutation("supplies", supplyInput); }
+    let queuedCount = 0;
+    const rejectedNames: string[] = [];
+    const results = await Promise.all(
+      inputs.map(async (inp, idx): Promise<{ success: boolean; id?: string }> => {
+        const tempId = ids[idx];
+        const supplyInput = { ...inp, id: tempId, owner: inp.owner || owner };
+        const result = await sendJson<{ id?: string }>("/api/notion/supplies", "POST", supplyInput);
+        if (result.ok && result.data?.id) {
+          const newId = result.data.id;
+          if (newId === tempId) return { success: true, id: newId };
+          setCatalogue((prev) => {
+            const updated = {
+              ...prev,
+              ingredients: prev.ingredients.map((i) => (i.id === tempId ? { ...i, id: newId } : i)),
+              readyMeals: prev.readyMeals.map((m) => (m.id === tempId ? { ...m, id: newId } : m)),
+            };
+            saveCachedCatalogue(updated, owner);
+            return updated;
+          });
+          return { success: true, id: newId };
+        }
+        if (!result.ok && canRetryLater(result.reason)) {
+          queueOfflineMutation("supplies", supplyInput);
+          queuedCount += 1;
+          return { success: false };
+        }
+        // Refused for good: take it back out so the pantry does not show something that was never saved.
+        rejectedNames.push(inp.name);
+        setCatalogue((prev) => {
+          const updated = {
+            ...prev,
+            ingredients: prev.ingredients.filter((i) => i.id !== tempId),
+            readyMeals: prev.readyMeals.filter((m) => m.id !== tempId),
+          };
+          saveCachedCatalogue(updated, owner);
+          return updated;
+        });
         return { success: false };
       })
     );
-    return outcomes.map((o) => (o.status === "fulfilled" ? o.value : { success: false }));
+    if (rejectedNames.length) {
+      const what = rejectedNames.length === 1 ? `${rejectedNames[0]} wasn't` : `${rejectedNames.length} items weren't`;
+      showToast({ tone: "error", message: `${what} added to your kitchen. Please try again.` });
+    } else if (queuedCount) {
+      showToast({ message: SAVED_ON_DEVICE_MESSAGE });
+    }
+    return results;
   };
 
   const handleAddSupply = async (input: AddSupplyInput): Promise<{ success: boolean; id?: string }> => {
@@ -327,7 +472,7 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     setIsRatingCardOpen(false);
     handleResetToHome();
 
-    if (!activeLogId) return;
+    if (!activeLogId && !queuedLogId) return;
 
     if (selectedMain && selectedSource === "Built") {
       setRatedHistory((prev) => [
@@ -336,13 +481,22 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
       ]);
     }
 
-    try {
-      await fetch("/api/notion/log", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: activeLogId, rating }),
-      });
-    } catch {}
+    if (!activeLogId) {
+      // The meal itself is still waiting on this device: send the rating with it.
+      if (queuedLogId && attachRatingToQueuedLog(queuedLogId, rating)) showToast({ message: SAVED_ON_DEVICE_MESSAGE });
+      else showToast({ tone: "error", message: "Your rating wasn't saved. The meal it belongs to has already synced." });
+      return;
+    }
+
+    const body = { id: activeLogId, rating };
+    const result = await sendJson("/api/notion/log", "PATCH", body);
+    if (result.ok) return;
+    if (canRetryLater(result.reason)) {
+      queueOfflineMutation("log", body, { method: "PATCH", url: "/api/notion/log" });
+      showToast({ message: SAVED_ON_DEVICE_MESSAGE });
+      return;
+    }
+    showToast({ tone: "error", message: `Your rating wasn't saved. ${describeFailure(result.reason)}` });
   };
 
   const handleSkipRating = () => {
@@ -350,46 +504,98 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     handleResetToHome();
   };
 
-  const handleUpdateSupply = async (
-    id: string,
-    kind: "ingredient" | "ready_meal",
-    updates: { name?: string; role?: any; mealTypes?: MealType[]; available?: boolean }
-  ) => {
+  const handleUpdateSupply = async (id: string, kind: "ingredient" | "ready_meal", updates: SupplyUpdates) => {
     const nextCatalogue = {
       ...catalogue,
-      ingredients: kind === "ingredient" ? catalogue.ingredients.map((i) => (i.id === id ? { ...i, ...updates } : i)) : catalogue.ingredients,
-      readyMeals: kind === "ready_meal" ? catalogue.readyMeals.map((m) => (m.id === id ? { ...m, ...updates } : m)) : catalogue.readyMeals,
+      ingredients: kind === "ingredient" ? catalogue.ingredients.map((i) => (i.id === id ? applySupplyUpdates(i, updates) : i)) : catalogue.ingredients,
+      readyMeals: kind === "ready_meal" ? catalogue.readyMeals.map((m) => (m.id === id ? applySupplyUpdates(m, updates) : m)) : catalogue.readyMeals,
     };
+    const previous = kind === "ingredient" ? catalogue.ingredients.find((i) => i.id === id) : catalogue.readyMeals.find((m) => m.id === id);
     setCatalogue(nextCatalogue);
     saveCachedCatalogue(nextCatalogue, owner);
-    try {
-      await fetch("/api/notion/supplies", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...updates }) });
-    } catch {}
+
+    const body = { id, ...updates };
+    const result = await sendJson("/api/notion/supplies", "PATCH", body);
+    if (result.ok || !previous) return;
+    if (canRetryLater(result.reason)) {
+      // Keep the change on screen and send it when the connection is back.
+      queueOfflineMutation("supplies", body, { method: "PATCH", url: "/api/notion/supplies" });
+      showToast({ message: SAVED_ON_DEVICE_MESSAGE });
+      return;
+    }
+    // The change did not reach the server, so show what the server still has.
+    setCatalogue((prev) => {
+      const reverted = {
+        ...prev,
+        ingredients: kind === "ingredient" ? prev.ingredients.map((i) => (i.id === id ? (previous as Ingredient) : i)) : prev.ingredients,
+        readyMeals: kind === "ready_meal" ? prev.readyMeals.map((m) => (m.id === id ? (previous as ReadyMeal) : m)) : prev.readyMeals,
+      };
+      saveCachedCatalogue(reverted, owner);
+      return reverted;
+    });
+    showToast({ tone: "error", message: `${previous.name} wasn't updated, so the change was undone. ${describeFailure(result.reason)}` });
   };
 
   const handleToggleAvailability = (id: string, kind: "ingredient" | "ready_meal", available: boolean) =>
     handleUpdateSupply(id, kind, { available });
 
-  const handleDeleteSupply = async (id: string, kind: "ingredient" | "ready_meal", name?: string) => {
+  const handleDeleteSupply = (id: string, kind: "ingredient" | "ready_meal", name?: string) => {
+    const matches = (item: { id: string; name: string }) => item.id === id || (!!name && item.name === name);
+    const removedIngredients = kind === "ingredient" ? catalogue.ingredients.map((item, index) => ({ item, index })).filter((e) => matches(e.item)) : [];
+    const removedReadyMeals = kind === "ready_meal" ? catalogue.readyMeals.map((item, index) => ({ item, index })).filter((e) => matches(e.item)) : [];
+    if (!removedIngredients.length && !removedReadyMeals.length) return;
+
     const nextCatalogue = {
       ...catalogue,
-      ingredients: kind === "ingredient" ? catalogue.ingredients.filter((i) => i.id !== id && (!name || i.name !== name)) : catalogue.ingredients,
-      readyMeals: kind === "ready_meal" ? catalogue.readyMeals.filter((m) => m.id !== id && (!name || m.name !== name)) : catalogue.readyMeals,
+      ingredients: kind === "ingredient" ? catalogue.ingredients.filter((i) => !matches(i)) : catalogue.ingredients,
+      readyMeals: kind === "ready_meal" ? catalogue.readyMeals.filter((m) => !matches(m)) : catalogue.readyMeals,
     };
     setCatalogue(nextCatalogue);
     saveCachedCatalogue(nextCatalogue, owner);
-    const q = new URLSearchParams({ id });
-    if (name) q.set("name", name);
-    try { await fetch(`/api/notion/supplies?${q.toString()}`, { method: "DELETE" }); } catch {}
+
+    const putBack = () =>
+      setCatalogue((prev) => {
+        const restored = {
+          ...prev,
+          ingredients: restoreAt(prev.ingredients, removedIngredients),
+          readyMeals: restoreAt(prev.readyMeals, removedReadyMeals),
+        };
+        saveCachedCatalogue(restored, owner);
+        return restored;
+      });
+
+    const label = name || removedIngredients[0]?.item.name || removedReadyMeals[0]?.item.name || "Item";
+
+    // Nothing is deleted on the server until the Undo window closes.
+    showToast({
+      message: `${label} removed from your kitchen.`,
+      actionLabel: "Undo",
+      onAction: putBack,
+      onExpire: () => {
+        const q = new URLSearchParams({ id });
+        if (name) q.set("name", name);
+        const url = `/api/notion/supplies?${q.toString()}`;
+        void sendJson(url, "DELETE", undefined, { keepalive: true }).then((result) => {
+          if (result.ok) return;
+          if (canRetryLater(result.reason)) {
+            queueOfflineMutation("supplies", {}, { method: "DELETE", url });
+            showToast({ message: SAVED_ON_DEVICE_MESSAGE });
+            return;
+          }
+          putBack();
+          showToast({ tone: "error", message: `${label} wasn't removed, so it's back in your kitchen. ${describeFailure(result.reason)}` });
+        });
+      },
+    });
   };
 
   return {
-    catalogue, isClientReady, isSettingsOpen, setIsSettingsOpen, isNotificationOpen, setIsNotificationOpen, isAddSupplyOpen, setIsAddSupplyOpen,
+    catalogue, isClientReady, syncStatus: { isOnline, pendingChanges, showingDeviceCopy: catalogueLoadFailed }, syncNow, isSettingsOpen, setIsSettingsOpen, isNotificationOpen, setIsNotificationOpen, isAddSupplyOpen, setIsAddSupplyOpen,
     mealType, currentStep, setCurrentStep, selectedSource, selectedReadyMeal, selectedMain, selectedProtein, selectedSupplementary,
     selectedSupplementaries, setSelectedSupplementaries, pairingResult, isLeftoverModalOpen, setIsLeftoverModalOpen, isLogging,
     availableReadyMeals, availableMains, totalAvailableInMealType, handleRefreshCatalogue, handleSeedStarterIngredients,
     handleResetSeedData: handleSeedStarterIngredients, handleResetToHome,
-    handleSelectMealType, handleSelectReadyMeal, handleBypassReadyMeal, handleSuggestForMe, handleManualPickMode, handleSelectMain,
+    handleSelectMealType, handleSelectReadyMeal, handleBypassReadyMeal, handleSuggestForMe, handleDecideForMe, handleManualPickMode, handleSelectMain,
     handleConfirmCombo, handleConfirmAndLog, handleSubmitLeftoverDecision, handleQuickAddStaples, handleAddSupply, handleAddBulkSupplies,
     handleToggleAvailability, handleUpdateSupply, handleDeleteSupply, handleCookSavedRecipe, isRatingCardOpen, setIsRatingCardOpen, activeLogId, handleRateMeal, handleSkipRating, ratedHistory,
   };

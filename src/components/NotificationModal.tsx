@@ -1,9 +1,9 @@
 "use client";
 
+import { ModalShell } from "@/components/ModalShell";
 import {
   Bell,
   BellRinging,
-  CheckCircle,
   Clock,
   Package,
   ShoppingCartSimple,
@@ -18,8 +18,7 @@ import {
 } from "@/lib/notifications";
 import { DayOfWeek, NotificationConfig, ReminderFrequency } from "@/lib/types";
 import { ReminderPicker } from "@/components/ReminderPickers";
-import { AnimatePresence, motion } from "framer-motion";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 interface NotificationModalProps {
   isOpen: boolean;
@@ -44,36 +43,16 @@ function formatTime12h(time24: string): string {
   return `${h12}:${mStr || "00"} ${period}`;
 }
 
-export const NotificationModal: React.FC<NotificationModalProps> = ({
+const NotificationModalBody: React.FC<NotificationModalProps> = ({
   isOpen,
   onClose,
   owner,
 }) => {
   const [config, setConfig] = useState<NotificationConfig>(() => getStoredNotificationConfig(owner));
-  const [permission, setPermission] = useState<NotificationPermission>("default");
+  const [permission, setPermission] = useState<NotificationPermission>(() =>
+    typeof window !== "undefined" && "Notification" in window ? Notification.permission : "default"
+  );
   const [testStatus, setTestStatus] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      setConfig(getStoredNotificationConfig(owner));
-    }
-  }, [isOpen, owner]);
-
-  useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setPermission(Notification.permission);
-    }
-  }, [isOpen]);
-
-  // Keyboard Escape listener for impeccable a11y
-  React.useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
 
   const updateConfig = (updated: NotificationConfig) => {
     setConfig(updated);
@@ -119,23 +98,12 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
-      <div 
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-stone-900/60 backdrop-blur-xs"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="notification-modal-title"
-      >
-        <motion.div
-          initial={{ opacity: 0, y: 28 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 28 }}
-          transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-          className="relative w-full max-w-lg max-h-[92dvh] sm:max-h-[88vh] flex flex-col bg-[#FAF8F5] dark:bg-stone-900 border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl shadow-brutal-lg dark:shadow-brutal-dark-lg overflow-hidden"
-        >
+    <ModalShell
+      onClose={onClose}
+      labelledBy="notification-modal-title"
+      panelClassName="relative w-full max-w-lg max-h-[92dvh] sm:max-h-[88vh] flex flex-col bg-[#FAF8F5] dark:bg-stone-900 border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl shadow-brutal-lg dark:shadow-brutal-dark-lg overflow-hidden"
+    >
           {/* Mobile Bottom Sheet Pull Bar */}
-          <div className="sm:hidden w-12 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-full mx-auto mt-2.5 mb-0.5 shrink-0" />
-
           {/* Pinned Header */}
           <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b-2 border-stone-900 dark:border-stone-800 shrink-0 bg-[#FAF8F5] dark:bg-stone-900">
             <div className="flex items-center gap-3">
@@ -154,7 +122,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
             <button
               onClick={onClose}
               aria-label="Close notification settings"
-              className="p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all shrink-0"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all shrink-0"
             >
               <X size={18} weight="bold" />
             </button>
@@ -178,7 +146,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
               </div>
               <button
                 onClick={handleToggleEnabled}
-                className={`shrink-0 px-4 py-2 rounded-xl font-bold text-xs border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm transition-all active:translate-x-[1px] active:translate-y-[1px] active:shadow-none ${
+                className={`inline-flex items-center justify-center min-h-11 shrink-0 px-4 py-2 rounded-xl font-bold text-xs border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm transition-all active:translate-x-[1px] active:translate-y-[1px] active:shadow-none ${
                   config.enabled && permission === "granted"
                     ? "bg-emerald-300 dark:bg-emerald-500 text-stone-900 dark:text-stone-950"
                     : "bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-300"
@@ -201,7 +169,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
               <button
                 type="button"
                 onClick={handleToggleGroceryNudges}
-                className={`shrink-0 px-4 py-2 rounded-xl font-bold text-xs border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm transition-all active:translate-x-[1px] active:translate-y-[1px] active:shadow-none ${
+                className={`inline-flex items-center justify-center min-h-11 shrink-0 px-4 py-2 rounded-xl font-bold text-xs border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm transition-all active:translate-x-[1px] active:translate-y-[1px] active:shadow-none ${
                   config.includeGroceryNudges
                     ? "bg-purple-300 dark:bg-purple-900/60 dark:text-purple-200 text-stone-900"
                     : "bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-700"
@@ -230,7 +198,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                 <button
                   type="button"
                   onClick={handleTogglePantryAudit}
-                  className={`shrink-0 px-4 py-2 rounded-xl font-bold text-xs border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm transition-all active:translate-x-[1px] active:translate-y-[1px] active:shadow-none ${
+                  className={`inline-flex items-center justify-center min-h-11 shrink-0 px-4 py-2 rounded-xl font-bold text-xs border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm transition-all active:translate-x-[1px] active:translate-y-[1px] active:shadow-none ${
                     config.pantryAuditReminder
                       ? "bg-emerald-300 dark:bg-emerald-900/60 dark:text-emerald-200 text-stone-900"
                       : "bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-700"
@@ -270,7 +238,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                 <button
                   type="button"
                   onClick={handleToggleGroceryShopping}
-                  className={`shrink-0 px-4 py-2 rounded-xl font-bold text-xs border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm transition-all active:translate-x-[1px] active:translate-y-[1px] active:shadow-none ${
+                  className={`inline-flex items-center justify-center min-h-11 shrink-0 px-4 py-2 rounded-xl font-bold text-xs border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm transition-all active:translate-x-[1px] active:translate-y-[1px] active:shadow-none ${
                     config.groceryShoppingReminder
                       ? "bg-purple-300 dark:bg-purple-900/60 dark:text-purple-200 text-stone-900"
                       : "bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-700"
@@ -293,11 +261,11 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
 
             {/* Schedule Times */}
             <div className="space-y-3">
-              <label className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+              <p id="reminder-meal-windows" className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
                 Daily Meal Windows
-              </label>
+              </p>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div role="group" aria-labelledby="reminder-meal-windows" className="grid grid-cols-2 gap-3">
                 {MEAL_TIME_FIELDS.map((field) => (
                   <div key={field.key} className={`p-3 sm:p-3.5 ${field.bg} border-2 border-stone-900 dark:border-stone-700 rounded-2xl shadow-brutal-sm dark:shadow-brutal-dark-sm flex flex-col justify-between gap-2`}>
                     <div className="flex items-center justify-between">
@@ -313,7 +281,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                         type="time"
                         value={config[field.key] as string}
                         onChange={(e) => handleTimeChange(field.key, e.target.value)}
-                        className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                        className="min-h-11 absolute inset-0 opacity-0 w-full h-full cursor-pointer"
                         aria-label={`${field.label} reminder time`}
                       />
                     </div>
@@ -327,7 +295,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                         <span className="text-xs font-extrabold text-stone-900 dark:text-stone-100">Market / Restock Prep Window</span>
                         <Sparkle size={13} className="text-stone-600 dark:text-stone-300 shrink-0" />
                       </div>
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400 font-medium block">
+                      <span className="text-xs text-stone-500 dark:text-stone-400 font-medium block">
                         Reminder to review supplies before grocery runs
                       </span>
                     </div>
@@ -340,7 +308,7 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
                         type="time"
                         value={config.groceryReminderTime || "10:30"}
                         onChange={(e) => handleTimeChange("groceryReminderTime", e.target.value)}
-                        className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                        className="min-h-11 absolute inset-0 opacity-0 w-full h-full cursor-pointer"
                         aria-label="Market restock reminder time"
                       />
                     </div>
@@ -356,13 +324,13 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
               <button
                 type="button"
                 onClick={handleSendTest}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl font-black text-xs bg-amber-200 dark:bg-amber-950/80 hover:bg-amber-300 dark:hover:bg-amber-900 text-stone-900 dark:text-amber-200 border-2 border-stone-900 dark:border-amber-700 shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-[1px] active:translate-y-[1px] transition-all flex items-center justify-center gap-1.5"
+                className="min-h-11 w-full sm:w-auto px-4 py-2 rounded-xl font-black text-xs bg-amber-200 dark:bg-amber-950/80 hover:bg-amber-300 dark:hover:bg-amber-900 text-stone-900 dark:text-amber-200 border-2 border-stone-900 dark:border-amber-700 shadow-brutal-xs dark:shadow-brutal-dark-sm active:translate-x-[1px] active:translate-y-[1px] transition-all flex items-center justify-center gap-1.5"
               >
                 <Bell size={14} weight="bold" />
                 <span>Send Test Notification</span>
               </button>
               {testStatus && (
-                <span className="text-[11px] font-bold text-stone-800 dark:text-stone-300">
+                <span className="text-xs font-bold text-stone-800 dark:text-stone-300">
                   {testStatus}
                 </span>
               )}
@@ -370,13 +338,15 @@ export const NotificationModal: React.FC<NotificationModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-full sm:w-auto px-8 py-2.5 rounded-xl font-bold text-xs bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-950 border-2 border-stone-900 dark:border-stone-950 shadow-brutal-sm hover:bg-stone-800 dark:hover:bg-amber-300 transition-all"
+              className="min-h-11 w-full sm:w-auto px-8 py-2.5 rounded-xl font-bold text-xs bg-stone-900 dark:bg-amber-400 text-white dark:text-stone-950 border-2 border-stone-900 dark:border-stone-950 shadow-brutal-sm hover:bg-stone-800 dark:hover:bg-amber-300 transition-all"
             >
               Done
             </button>
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        </ModalShell>
   );
 };
+
+/** Mounted only while open, so settings and permission are read fresh each time it opens. */
+export const NotificationModal: React.FC<NotificationModalProps> = (props) =>
+  props.isOpen ? <NotificationModalBody {...props} /> : null;

@@ -8,7 +8,6 @@ import {
   CookingPot,
   Grains,
   Plant,
-  Sparkle,
 } from "@/components/icons";
 import { Ingredient, NutrientTag } from "@/lib/types";
 import { motion } from "framer-motion";
@@ -82,28 +81,28 @@ export const MainIngredientGrid: React.FC<MainIngredientGridProps> = ({
         {tags.map((t) => {
           if (t === "High Fiber") {
             return (
-              <span key={t} className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-300 border border-emerald-800/40 dark:border-emerald-600/50">
+              <span key={t} className="text-xs font-black px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-300 border border-emerald-800/40 dark:border-emerald-600/50">
                 🌾 Fiber
               </span>
             );
           }
           if (t === "High Protein") {
             return (
-              <span key={t} className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-sky-100 dark:bg-sky-950/80 text-sky-900 dark:text-sky-300 border border-sky-800/40 dark:border-sky-600/50">
+              <span key={t} className="text-xs font-black px-1.5 py-0.5 rounded-md bg-sky-100 dark:bg-sky-950/80 text-sky-900 dark:text-sky-300 border border-sky-800/40 dark:border-sky-600/50">
                 🍗 Protein
               </span>
             );
           }
           if (t === "High Carb") {
             return (
-              <span key={t} className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-800/40 dark:border-amber-600/50">
+              <span key={t} className="text-xs font-black px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-800/40 dark:border-amber-600/50">
                 ⚡ Carb
               </span>
             );
           }
           if (t === "High Fat") {
             return (
-              <span key={t} className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-300 border border-rose-800/40 dark:border-rose-600/50">
+              <span key={t} className="text-xs font-black px-1.5 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-300 border border-rose-800/40 dark:border-rose-600/50">
                 🥑 Fat
               </span>
             );
@@ -156,7 +155,7 @@ export const MainIngredientGrid: React.FC<MainIngredientGridProps> = ({
               className="flex flex-col items-center justify-center p-4 sm:p-5 min-h-[135px] rounded-3xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-900 shadow-brutal-sm dark:shadow-brutal-dark-sm hover:shadow-brutal dark:hover:shadow-brutal-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-stone-900 focus-visible:ring-offset-2 transition-all text-center group active:translate-x-[1px] active:translate-y-[1px]"
             >
               <div
-                className={`w-13 h-13 rounded-2xl ${visual.bg} dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 flex items-center justify-center mb-2.5 shadow-brutal-sm group-hover:scale-105 transition-transform`}
+                className={`w-[3.25rem] h-[3.25rem] rounded-2xl ${visual.bg} dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 flex items-center justify-center mb-2.5 shadow-brutal-sm group-hover:scale-105 transition-transform`}
               >
                 {visual.icon}
               </div>

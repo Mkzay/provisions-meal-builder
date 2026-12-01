@@ -42,7 +42,7 @@ export const PulsingLogoLoader: React.FC<PulsingLogoLoaderProps> = ({
   if (fullscreen) {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-[#FAF8F5]/95 backdrop-blur-xs"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-[#FAF8F5]/95 backdrop-blur-sm"
         role="status"
         aria-live="polite"
       >

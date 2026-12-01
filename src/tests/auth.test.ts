@@ -1,5 +1,7 @@
 import bcrypt from "bcryptjs";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDatabaseUrl } from "../lib/db";
 import { resolveLeftoverAction } from "../lib/flow-logic";
 import { getDefaultGoalForOwner } from "../lib/profile-storage";
@@ -78,15 +80,11 @@ describe("Authentication, Database & Multi-Owner Support", () => {
     });
   });
 
-  describe("Owner-Aware Goal Defaults", () => {
-    it("defaults to 'Gain weight' for Esther", () => {
-      expect(getDefaultGoalForOwner("Esther")).toBe("Gain weight");
-      expect(getDefaultGoalForOwner("esther")).toBe("Gain weight");
-    });
-
-    it("defaults to 'Eat healthier' for Mkzay and other owners", () => {
+  describe("Goal Defaults", () => {
+    it("starts everyone on the same neutral goal (no person's goal lives in the source)", () => {
+      expect(getDefaultGoalForOwner("Esther")).toBe("Eat healthier");
       expect(getDefaultGoalForOwner("Mkzay")).toBe("Eat healthier");
-      expect(getDefaultGoalForOwner("mkzay")).toBe("Eat healthier");
+      expect(getDefaultGoalForOwner()).toBe("Eat healthier");
     });
   });
 
@@ -107,12 +105,25 @@ describe("Authentication, Database & Multi-Owner Support", () => {
     });
   });
 
-  describe("Auth Secret Fallback", () => {
-    it("guarantees a valid secret string even when environment variables are unset", async () => {
-      const { authConfig } = await import("../auth.config");
-      expect(authConfig.secret).toBeTruthy();
-      expect(typeof authConfig.secret).toBe("string");
-      expect((authConfig.secret as string).length).toBeGreaterThanOrEqual(32);
+  describe("Auth secret", () => {
+    it("comes from the environment only, with no built-in fallback", async () => {
+      delete process.env.AUTH_SECRET;
+      delete process.env.NEXTAUTH_SECRET;
+      vi.resetModules();
+      const unset = await import("../auth.config");
+      expect(unset.authConfig.secret).toBeUndefined();
+
+      process.env.AUTH_SECRET = "value-from-the-environment";
+      vi.resetModules();
+      const set = await import("../auth.config");
+      expect(set.authConfig.secret).toBe("value-from-the-environment");
+    });
+
+    it("has no secret-looking literal in the auth source files", () => {
+      for (const file of ["src/auth.config.ts", "src/auth.ts", "src/proxy.ts"]) {
+        const source = fs.readFileSync(path.resolve(process.cwd(), file), "utf-8");
+        expect(source).not.toMatch(/["'`][A-Za-z0-9+/=_-]{32,}["'`]/);
+      }
     });
   });
 });

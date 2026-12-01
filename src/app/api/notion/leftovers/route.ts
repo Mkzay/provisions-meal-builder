@@ -1,27 +1,22 @@
 import { auth } from "@/auth";
-import { getSessionOwner } from "@/lib/owner-authorization";
+import { parseLeftoverDecision, readJson } from "@/lib/api-validation";
+import { getSessionAccount } from "@/lib/owner-authorization";
 import { handleDbLeftoverDecision } from "@/lib/db-supplies";
-import { LeftoverDecision } from "@/lib/types";
 import { NextRequest, NextResponse } from "next/server";
+import { writeResponse } from "@/lib/api-response";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await auth();
-    const owner = getSessionOwner(session);
-    if (!owner) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const body = (await req.json()) as LeftoverDecision;
+    const account = getSessionAccount(await auth());
+    if (!account) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    if (!body || body.hadLeftovers === undefined || !body.source) {
-      return NextResponse.json(
-        { error: "Invalid leftover decision payload" },
-        { status: 400 }
-      );
-    }
+    const parsed = parseLeftoverDecision(await readJson(req), account.ownerName);
+    if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-    body.owner = owner;
-
-    const result = await handleDbLeftoverDecision(body);
-    return NextResponse.json(result);
+    const result = await handleDbLeftoverDecision(parsed.value, account);
+    return writeResponse(result);
   } catch (error) {
     console.error("API error handling leftovers:", error);
     return NextResponse.json(

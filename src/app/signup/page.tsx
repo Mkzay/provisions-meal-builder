@@ -3,8 +3,6 @@
 import {
   CookingPot,
   Envelope,
-  Eye,
-  EyeSlash,
   Heart,
   Lock,
   Sparkle,
@@ -22,8 +20,8 @@ const WONKY_LETTERS = [
   { char: "O", rotate: "-rotate-3", bg: "bg-[#FECDD3]", textColor: "text-rose-950", delay: 0.12 },
   { char: "V", rotate: "rotate-6", bg: "bg-[#DDD6FE]", textColor: "text-purple-950", delay: 0.16 },
   { char: "I", rotate: "-rotate-2", bg: "bg-[#FEF08A]", textColor: "text-amber-950", delay: 0.2 },
-  { char: "S", rotate: "rotate-4", bg: "bg-[#A7F3D0]", textColor: "text-emerald-950", delay: 0.24 },
-  { char: "I", rotate: "-rotate-4", bg: "bg-[#FECDD3]", textColor: "text-rose-950", delay: 0.28 },
+  { char: "S", rotate: "rotate-[4deg]", bg: "bg-[#A7F3D0]", textColor: "text-emerald-950", delay: 0.24 },
+  { char: "I", rotate: "-rotate-[4deg]", bg: "bg-[#FECDD3]", textColor: "text-rose-950", delay: 0.28 },
   { char: "O", rotate: "rotate-2", bg: "bg-[#DDD6FE]", textColor: "text-purple-950", delay: 0.32 },
   { char: "N", rotate: "-rotate-6", bg: "bg-[#FEF08A]", textColor: "text-amber-950", delay: 0.36 },
 ];
@@ -68,11 +66,9 @@ const STICKERS: StickerItem[] = [
 ];
 
 export default function SignupPage() {
-  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [household, setHousehold] = useState("");
-  const [password, setPassword] = useState("");
 
   const developerEmail = "ayomikunwahab18@gmail.com";
   const mailtoLink = `mailto:${developerEmail}?subject=${encodeURIComponent(
@@ -103,7 +99,7 @@ export default function SignupPage() {
           <motion.div
             key={s.id}
             animate={s.floatAnim}
-            className={`absolute flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl sm:rounded-2xl border-2 border-stone-900 shadow-brutal-xs sm:shadow-brutal-sm ${s.bg} ${s.textColor} font-bold text-[10px] sm:text-xs pointer-events-auto cursor-default ${s.pos}`}
+            className={`absolute flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl sm:rounded-2xl border-2 border-stone-900 shadow-brutal-xs sm:shadow-brutal-sm ${s.bg} ${s.textColor} font-bold text-xs pointer-events-auto cursor-default ${s.pos}`}
           >
             {s.icon}
             <span className="tracking-wide uppercase font-black">{s.label}</span>
@@ -153,7 +149,7 @@ export default function SignupPage() {
 
       {/* Main Signup Card */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.94, y: 18 }}
+        initial={false}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 320, damping: 24, delay: 0.15 }}
         className="w-full max-w-md z-20"
@@ -181,22 +177,19 @@ export default function SignupPage() {
             <div className="flex items-center gap-2">
               <span className="text-lg">🔒</span>
               <span className="text-xs font-black uppercase tracking-wide text-amber-950 dark:text-amber-300">
-                Signup is Currently Disabled
+                Accounts are invite-only for now
               </span>
             </div>
             <p className="text-xs text-stone-800 dark:text-stone-300 font-medium leading-relaxed">
-              New account registration is currently invite-only. If you would like to test Provisions for your kitchen, please reach out directly to the developer:
+              Fill this in and we&apos;ll open an email to the developer with your details. You can also write directly to{" "}
+              <a href={mailtoLink} className="font-black underline decoration-amber-500 decoration-2 underline-offset-2 break-all">
+                {developerEmail}
+              </a>
+              .
             </p>
-            <a
-              href={mailtoLink}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-amber-300 dark:bg-amber-400 hover:bg-amber-400 dark:hover:bg-amber-300 text-stone-950 dark:text-stone-950 text-xs font-black border-2 border-stone-900 dark:border-stone-950 shadow-brutal-xs hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 active:scale-[0.98] transition-all text-center"
-            >
-              <Envelope size={16} weight="bold" />
-              <span className="truncate">Email Developer: @{developerEmail}</span>
-            </a>
           </motion.div>
 
-          {/* Pure UI Mockup Form */}
+          {/* Request-access form: fills in the email body */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -205,66 +198,46 @@ export default function SignupPage() {
             className="space-y-3 pt-1"
           >
             <div className="space-y-1">
-              <label className="block text-[11px] font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
+              <label htmlFor="signup-household" className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
                 Household Name
               </label>
               <input
                 type="text"
+                id="signup-household"
                 value={household}
                 onChange={(e) => setHousehold(e.target.value)}
                 placeholder="e.g. The Adelekes Kitchen"
-                className="w-full px-3.5 py-2.5 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all"
+                className="min-h-11 w-full px-3.5 py-2.5 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="block text-[11px] font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
+                <label htmlFor="signup-name" className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
                   Your Name
                 </label>
                 <input
                   type="text"
+                  id="signup-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Esther"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all"
+                  placeholder="e.g. Ada"
+                  className="min-h-11 w-full px-3.5 py-2.5 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
+                <label htmlFor="signup-email" className="block text-xs font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
                   Email
                 </label>
                 <input
                   type="email"
+                  id="signup-email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@email.com"
-                  className="w-full px-3.5 py-2.5 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all"
+                  className="min-h-11 w-full px-3.5 py-2.5 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all"
                 />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="block text-[11px] font-black uppercase tracking-wider text-stone-700 dark:text-stone-300">
-                Preferred Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 pr-10 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-xs font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors"
-                >
-                  {showPassword ? <EyeSlash size={16} weight="bold" /> : <Eye size={16} weight="bold" />}
-                </button>
               </div>
             </div>
 
@@ -272,10 +245,10 @@ export default function SignupPage() {
             <div className="pt-2 space-y-2">
               <button
                 type="submit"
-                className="w-full py-3 px-4 rounded-2xl font-black text-xs uppercase tracking-wider border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs bg-stone-200 dark:bg-stone-800 text-stone-500 dark:text-stone-400 cursor-not-allowed flex items-center justify-center gap-2"
-                title="Public signups are currently closed. Use the email link to request test access."
+                className="min-h-11 w-full py-3 px-4 rounded-2xl font-black text-xs uppercase tracking-wider border-2 border-stone-900 dark:border-stone-950 shadow-brutal-xs bg-amber-300 dark:bg-amber-400 hover:bg-amber-400 dark:hover:bg-amber-300 text-stone-950 hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all flex items-center justify-center gap-2"
               >
-                <span>Sign Up (Invite Only)</span>
+                <Envelope size={16} weight="bold" />
+                <span>Request access by email</span>
               </button>
             </div>
           </form>
@@ -288,7 +261,7 @@ export default function SignupPage() {
                 Sign In
               </Link>
             </span>
-            <Link href="/" className="text-stone-500 dark:text-stone-400 hover:text-stone-950 dark:hover:text-stone-100 transition-colors text-[11px]">
+            <Link href="/" className="text-stone-500 dark:text-stone-400 hover:text-stone-950 dark:hover:text-stone-100 transition-colors text-xs">
               ← Back to Home
             </Link>
           </div>

@@ -1,17 +1,15 @@
 "use client";
 
+import { ModalShell } from "@/components/ModalShell";
 import {
   Bread,
   Check,
   CookingPot,
   Cookie,
-  Egg,
   Heart,
   PlusCircle,
-  Sparkle,
 } from "@/components/icons";
 import { Ingredient } from "@/lib/types";
-import { motion } from "framer-motion";
 import React, { useState } from "react";
 
 interface GentleSafetyNetProps {
@@ -22,7 +20,6 @@ interface GentleSafetyNetProps {
 
 export const GentleSafetyNet: React.FC<GentleSafetyNetProps> = ({
   onQuickAddStaples,
-  onOpenSettings,
   owner,
 }) => {
   const [showStaplesDrawer, setShowStaplesDrawer] = useState(false);
@@ -113,16 +110,6 @@ export const GentleSafetyNet: React.FC<GentleSafetyNetProps> = ({
     setShowStaplesDrawer(false);
   };
 
-  // Keyboard Escape listener for staples drawer
-  React.useEffect(() => {
-    if (!showStaplesDrawer) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowStaplesDrawer(false);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showStaplesDrawer]);
-
   return (
     <div className="w-full space-y-6">
       <div className="p-7 bg-[#FEF08A] dark:bg-stone-900 rounded-3xl border-[2.5px] border-stone-900 dark:border-amber-500/40 shadow-brutal dark:shadow-brutal-dark text-center space-y-3.5">
@@ -141,7 +128,7 @@ export const GentleSafetyNet: React.FC<GentleSafetyNetProps> = ({
         <div className="pt-2 flex items-center justify-center">
           <button
             onClick={() => setShowStaplesDrawer(true)}
-            className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-400 hover:bg-emerald-300 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-stone-900 dark:text-stone-950 font-black text-xs sm:text-sm transition-all border-2 border-stone-900 dark:border-emerald-600/60 shadow-brutal dark:shadow-brutal-dark active:translate-x-[2px] active:translate-y-[2px] active:shadow-none flex items-center justify-center gap-2"
+            className="min-h-11 w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-400 hover:bg-emerald-300 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-stone-900 dark:text-stone-950 font-black text-xs sm:text-sm transition-all border-2 border-stone-900 dark:border-emerald-600/60 shadow-brutal dark:shadow-brutal-dark active:translate-x-[2px] active:translate-y-[2px] active:shadow-none flex items-center justify-center gap-2"
           >
             <PlusCircle size={18} weight="bold" />
             <span>Quick-Tap Pantry Staples (10s)</span>
@@ -172,7 +159,7 @@ export const GentleSafetyNet: React.FC<GentleSafetyNetProps> = ({
                     {item.icon}
                   </div>
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border border-stone-900 ${item.badgeBg}`}
+                    className={`px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider border border-stone-900 ${item.badgeBg}`}
                   >
                     {item.time}
                   </span>
@@ -191,17 +178,12 @@ export const GentleSafetyNet: React.FC<GentleSafetyNetProps> = ({
 
       {/* Quick Staples Drawer Modal */}
       {showStaplesDrawer && (
-        <div 
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-stone-900/60 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="staples-drawer-title"
+        <ModalShell
+          onClose={() => setShowStaplesDrawer(false)}
+          labelledBy="staples-drawer-title"
+          handleClassName="-mt-4"
+          panelClassName="w-full max-w-md bg-[#FAF8F5] dark:bg-stone-900 border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-3xl sm:rounded-3xl p-6 shadow-brutal-lg dark:shadow-brutal-dark-lg space-y-4"
         >
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="w-full max-w-md bg-[#FAF8F5] dark:bg-stone-900 border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-3xl sm:rounded-3xl p-6 shadow-brutal-lg dark:shadow-brutal-dark-lg space-y-4"
-          >
             <div className="text-center">
               <h4 id="staples-drawer-title" className="text-xl font-display font-black text-stone-900 dark:text-stone-100">
                 Tap what you have right now
@@ -252,8 +234,7 @@ export const GentleSafetyNet: React.FC<GentleSafetyNetProps> = ({
                 Use Selected ({selectedStapleIds.length})
               </button>
             </div>
-          </motion.div>
-        </div>
+        </ModalShell>
       )}
     </div>
   );

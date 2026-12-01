@@ -1,7 +1,10 @@
 import { SessionWrapper } from "@/components/SessionWrapper";
 import { ThemeProvider } from "@/lib/theme-context";
 import { UpdateNotification } from "@/components/UpdateNotification";
+import { Toaster } from "@/components/Toaster";
+import { MotionPreferences } from "@/components/MotionPreferences";
 import type { Metadata, Viewport } from "next";
+import { Fraunces, Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
 const siteUrl = process.env.NEXTAUTH_URL || "https://provisions-meal-builder.vercel.app";
@@ -60,6 +63,12 @@ export const metadata: Metadata = {
   },
 };
 
+// Self-hosted at build time: no request to Google from the visitor's browser, and no
+// layout shift while fonts load. All three are variable fonts, one file per family.
+const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", display: "swap" });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
+const fraunces = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-fraunces", display: "swap" });
+
 export const viewport: Viewport = {
   themeColor: "#FDFBF7",
   width: "device-width",
@@ -73,17 +82,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`h-full antialiased ${outfit.variable} ${jakarta.variable} ${fraunces.variable}`} suppressHydrationWarning>
       <head>
         <link rel="icon" type="image/svg+xml" href="/icon.svg" />
         <link rel="alternate icon" href="/favicon.ico" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         <script
           dangerouslySetInnerHTML={{
             __html: `try{var s=localStorage.getItem('provisions-theme');var p=window.matchMedia('(prefers-color-scheme: dark)').matches;if(s==='dark'||(s!=='light'&&p)){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}else{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';}}catch(e){}`,
@@ -93,8 +96,11 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-saffron-200 selection:text-foreground">
         <SessionWrapper>
           <ThemeProvider>
-            {children}
-            <UpdateNotification />
+            <MotionPreferences>
+              {children}
+              <UpdateNotification />
+              <Toaster />
+            </MotionPreferences>
           </ThemeProvider>
         </SessionWrapper>
         <script

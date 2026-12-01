@@ -1,8 +1,8 @@
 "use client";
 
+import { ModalShell } from "@/components/ModalShell";
 import { LeftoverDecision, MealSource, MealType } from "@/lib/types";
-import { Check, CheckCircle, Package, Sparkle, X, XCircle } from "@/components/icons";
-import { AnimatePresence, motion } from "framer-motion";
+import { Check, CheckCircle, Package, Sparkle, XCircle } from "@/components/icons";
 import React, { useState } from "react";
 
 interface LeftoverModalProps {
@@ -39,16 +39,6 @@ export const LeftoverModal: React.FC<LeftoverModalProps> = ({
     : mainIngredient || "Leftover Meal";
 
   const [customName, setCustomName] = useState(defaultNewName);
-
-  // Keyboard Escape listener for impeccable a11y
-  React.useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -90,22 +80,13 @@ export const LeftoverModal: React.FC<LeftoverModalProps> = ({
   };
 
   return (
-    <AnimatePresence>
-      <div 
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-foreground/40 backdrop-blur-md"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="leftover-modal-title"
-      >
-        <motion.div
-          initial={{ opacity: 0, y: 28 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 28 }}
-          transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-          className="w-full max-w-md max-h-[92dvh] sm:max-h-[88vh] bg-surface dark:bg-stone-900 border-[2.5px] border-ink dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl p-6 sm:p-7 shadow-brutal-lg dark:shadow-brutal-dark-lg overflow-y-auto no-scrollbar modal-scroll-contain relative"
-        >
+    <ModalShell
+      onClose={onClose}
+      labelledBy="leftover-modal-title"
+      handleClassName="-mt-4 mb-2"
+      panelClassName="w-full max-w-md max-h-[92dvh] sm:max-h-[88vh] bg-surface dark:bg-stone-900 border-[2.5px] border-ink dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl p-6 sm:p-7 shadow-brutal-lg dark:shadow-brutal-dark-lg overflow-y-auto no-scrollbar modal-scroll-contain relative"
+    >
           {/* Mobile Bottom Sheet Pull Bar */}
-          <div className="sm:hidden w-12 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-full mx-auto -mt-2 mb-4 shrink-0" />
           {step === "ask" && (
             <div className="space-y-5 text-center">
               <div className="w-14 h-14 rounded-2xl bg-saffron-300 dark:bg-amber-950/60 border-2 border-ink dark:border-amber-500/40 text-ink dark:text-amber-300 flex items-center justify-center mx-auto shadow-brutal-sm dark:shadow-brutal-dark-sm">
@@ -158,21 +139,21 @@ export const LeftoverModal: React.FC<LeftoverModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-extrabold text-ink dark:text-stone-200 uppercase tracking-wider">
+                <label htmlFor="leftover-meal-title" className="text-xs font-extrabold text-ink dark:text-stone-200 uppercase tracking-wider">
                   Meal Title
                 </label>
-                <input
+                <input id="leftover-meal-title"
                   type="text"
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
                   placeholder={defaultNewName}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-ink dark:border-stone-700 bg-white dark:bg-stone-800 text-ink dark:text-stone-100 text-sm font-bold placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-ink dark:focus:ring-stone-600 shadow-brutal-sm dark:shadow-brutal-dark-sm"
+                  className="min-h-11 w-full px-4 py-3 rounded-xl border-2 border-ink dark:border-stone-700 bg-white dark:bg-stone-800 text-ink dark:text-stone-100 text-sm font-bold placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-ink dark:focus:ring-stone-600 shadow-brutal-sm dark:shadow-brutal-dark-sm"
                 />
               </div>
 
               <button
                 onClick={handleSaveBuiltLeftovers}
-                className="w-full py-3.5 px-4 rounded-xl border-2 border-ink dark:border-emerald-600/60 bg-emerald-300 hover:bg-emerald-400 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-ink dark:text-stone-950 font-extrabold text-sm transition-all shadow-brutal dark:shadow-brutal-dark hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 flex items-center justify-center gap-2"
+                className="min-h-11 w-full py-3.5 px-4 rounded-xl border-2 border-ink dark:border-emerald-600/60 bg-emerald-300 hover:bg-emerald-400 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-ink dark:text-stone-950 font-extrabold text-sm transition-all shadow-brutal dark:shadow-brutal-dark hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 flex items-center justify-center gap-2"
               >
                 <span>Save to Ready Meals</span>
                 <Check size={18} weight="bold" />
@@ -199,14 +180,12 @@ export const LeftoverModal: React.FC<LeftoverModalProps> = ({
 
               <button
                 onClick={onClose}
-                className="w-full py-3.5 px-5 rounded-2xl border-2 border-ink dark:border-stone-700 bg-saffron-300 hover:bg-saffron-400 dark:bg-amber-400 dark:hover:bg-amber-300 text-ink dark:text-stone-950 font-extrabold text-sm transition-all shadow-brutal dark:shadow-brutal-dark hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5"
+                className="min-h-11 w-full py-3.5 px-5 rounded-2xl border-2 border-ink dark:border-stone-700 bg-saffron-300 hover:bg-saffron-400 dark:bg-amber-400 dark:hover:bg-amber-300 text-ink dark:text-stone-950 font-extrabold text-sm transition-all shadow-brutal dark:shadow-brutal-dark hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5"
               >
                 Done
               </button>
             </div>
           )}
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        </ModalShell>
   );
 };

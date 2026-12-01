@@ -2,7 +2,6 @@
 
 import {
   BowlFood,
-  Coffee,
   Cookie,
   CookingPot,
   Egg,
@@ -27,8 +26,8 @@ const WONKY_LETTERS = [
   { char: "O", rotate: "-rotate-3", bg: "bg-[#FECDD3]", textColor: "text-rose-950", delay: 0.12 },
   { char: "V", rotate: "rotate-6", bg: "bg-[#DDD6FE]", textColor: "text-purple-950", delay: 0.16 },
   { char: "I", rotate: "-rotate-2", bg: "bg-[#FEF08A]", textColor: "text-amber-950", delay: 0.2 },
-  { char: "S", rotate: "rotate-4", bg: "bg-[#A7F3D0]", textColor: "text-emerald-950", delay: 0.24 },
-  { char: "I", rotate: "-rotate-4", bg: "bg-[#FECDD3]", textColor: "text-rose-950", delay: 0.28 },
+  { char: "S", rotate: "rotate-[4deg]", bg: "bg-[#A7F3D0]", textColor: "text-emerald-950", delay: 0.24 },
+  { char: "I", rotate: "-rotate-[4deg]", bg: "bg-[#FECDD3]", textColor: "text-rose-950", delay: 0.28 },
   { char: "O", rotate: "rotate-2", bg: "bg-[#DDD6FE]", textColor: "text-purple-950", delay: 0.32 },
   { char: "N", rotate: "-rotate-6", bg: "bg-[#FEF08A]", textColor: "text-amber-950", delay: 0.36 },
 ];
@@ -138,7 +137,7 @@ function LoginForm() {
           <motion.div
             key={s.id}
             animate={s.floatAnim}
-            className={`absolute flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl sm:rounded-2xl border-2 border-stone-900 shadow-brutal-xs sm:shadow-brutal-sm ${s.bg} ${s.textColor} font-bold text-[10px] sm:text-xs pointer-events-auto cursor-default transition-transform hover:scale-110 active:scale-95 ${s.pos}`}
+            className={`absolute flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl sm:rounded-2xl border-2 border-stone-900 shadow-brutal-xs sm:shadow-brutal-sm ${s.bg} ${s.textColor} font-bold text-xs pointer-events-auto cursor-default transition-transform hover:scale-110 active:scale-95 ${s.pos}`}
           >
             {s.icon}
             <span className="tracking-wide uppercase font-black">
@@ -201,7 +200,7 @@ function LoginForm() {
 
       {/* 6. Login Card Container */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.94, y: 18 }}
+        initial={false}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 320, damping: 24, delay: 0.15 }}
         className="w-full max-w-sm z-20"
@@ -263,7 +262,7 @@ function LoginForm() {
                 placeholder="Enter your username"
                 required
                 disabled={isLoading}
-                className="w-full px-4 py-2.5 sm:py-3 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-sm font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all disabled:opacity-50"
+                className="min-h-11 w-full px-4 py-2.5 sm:py-3 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-sm font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all disabled:opacity-50"
               />
             </div>
 
@@ -284,14 +283,14 @@ function LoginForm() {
                   placeholder="••••••••"
                   required
                   disabled={isLoading}
-                  className="w-full px-4 py-2.5 sm:py-3 pr-11 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-sm font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all disabled:opacity-50"
+                  className="min-h-11 w-full px-4 py-2.5 sm:py-3 pr-11 bg-[#FAF8F5] dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 rounded-xl text-sm font-bold text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white dark:focus:bg-stone-700 transition-all disabled:opacity-50"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   tabIndex={-1}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors"
+                  className="inline-flex items-center justify-center min-h-11 absolute right-3 top-1/2 -translate-y-1/2 p-1 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors"
                 >
                   {showPassword ? (
                     <EyeSlash size={18} weight="bold" />
@@ -335,7 +334,7 @@ function LoginForm() {
                 Sign Up
               </Link>
             </div>
-            <div className="flex items-center justify-between text-[10px] text-stone-400 dark:text-stone-500 pt-1">
+            <div className="flex items-center justify-between text-xs text-stone-400 dark:text-stone-500 pt-1">
               <Link href="/" className="hover:text-stone-950 dark:hover:text-stone-200 transition-colors">
                 ← Back to Home
               </Link>
@@ -353,7 +352,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5] dark:bg-[#141210]">
-          <div className="w-8 h-8 rounded-full border-3 border-stone-900 dark:border-amber-400 border-t-transparent animate-spin" />
+          <div className="w-8 h-8 rounded-full border-[3px] border-stone-900 dark:border-amber-400 border-t-transparent animate-spin" />
         </div>
       }
     >

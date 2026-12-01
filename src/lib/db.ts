@@ -29,7 +29,7 @@ export function getDatabaseUrl(): string | null {
   }
 
   // 3. Fallback: Any env var starting with postgres:// or postgresql://
-  for (const [key, value] of Object.entries(process.env)) {
+  for (const value of Object.values(process.env)) {
     if (!value) continue;
     if (value.startsWith("postgres://") || value.startsWith("postgresql://")) {
       return value;
@@ -43,26 +43,6 @@ export function getSql(): NeonQueryFunction<false, false> | null {
   const url = getDatabaseUrl();
   if (!url) return null;
   return neon(url);
-}
-
-/**
- * Initializes the users table in Postgres if not already present.
- */
-export async function initUsersTable(): Promise<void> {
-  const sql = getSql();
-  if (!sql) {
-    throw new Error("Cannot initialize users table: database connection URL not found in environment.");
-  }
-
-  await sql`
-    CREATE TABLE IF NOT EXISTS users (
-      id SERIAL PRIMARY KEY,
-      username TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL,
-      owner_name TEXT NOT NULL,
-      created_at TIMESTAMPTZ DEFAULT NOW()
-    );
-  `;
 }
 
 /**
@@ -85,38 +65,6 @@ export async function findUserByUsername(username: string): Promise<DbUser | nul
   if (rows.length === 0) {
     return null;
   }
-
-  const row = rows[0];
-  return {
-    id: row.id,
-    username: row.username,
-    password_hash: row.password_hash,
-    owner_name: row.owner_name,
-    created_at: row.created_at,
-  };
-}
-
-/**
- * Inserts a new user into the database.
- */
-export async function createUser(
-  username: string,
-  passwordHash: string,
-  ownerName: string
-): Promise<DbUser> {
-  const sql = getSql();
-  if (!sql) {
-    throw new Error("Cannot create user: database connection URL not found.");
-  }
-
-  const rows = await sql`
-    INSERT INTO users (username, password_hash, owner_name)
-    VALUES (${username.trim()}, ${passwordHash}, ${ownerName.trim()})
-    ON CONFLICT (username) DO UPDATE
-    SET password_hash = EXCLUDED.password_hash,
-        owner_name = EXCLUDED.owner_name
-    RETURNING id, username, password_hash, owner_name, created_at;
-  `;
 
   const row = rows[0];
   return {

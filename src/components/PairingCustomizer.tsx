@@ -6,7 +6,6 @@ import {
   Egg,
   ForkKnife,
   Grains,
-  Sparkle,
 } from "@/components/icons";
 import { MissingUpgradesCard } from "@/components/MissingUpgradesCard";
 import { findMatchingDishBlueprint } from "@/lib/dish-blueprints";
@@ -17,7 +16,7 @@ import {
   getSuggestedComboName,
 } from "@/lib/pairings";
 import { Ingredient, MealType, NutrientTag, PairingResult } from "@/lib/types";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 interface PairingCustomizerProps {
   selectedMain: Ingredient;
@@ -44,7 +43,6 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
   );
   const [isChangingProtein, setIsChangingProtein] = useState(false);
   const [isChangingSides, setIsChangingSides] = useState(false);
-  const [aiSanitized, setAiSanitized] = useState<{ dishName?: string; culinaryNote?: string } | null>(null);
 
   // Dynamic blueprint resolution based on current selections
   const inStockContext = [selectedMain, ...(selectedProtein ? [selectedProtein] : []), ...selectedSupplementaries];
@@ -54,45 +52,8 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
     : getSuggestedComboName(selectedMain.name, selectedProtein?.name, selectedSupplementaries.map((s) => s.name));
   const curatedNote = activeBlueprint?.culinaryNote || pairingResult.culinaryNote;
 
-  // Background AI inspection with silent fallback
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    setAiSanitized(null);
-
-    fetch("/api/curate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        main: selectedMain.name,
-        protein: selectedProtein?.name,
-        supplementary: selectedSupplementaries.map((s) => s.name),
-        mealType,
-        dishName: curatedTitle,
-        culinaryNote: curatedNote,
-      }),
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data?.success && data.dishName && data.culinaryNote) {
-          setAiSanitized({ dishName: data.dishName, culinaryNote: data.culinaryNote });
-          if (Array.isArray(data.validSides)) {
-            const allowedSides = new Set(data.validSides.map((side: string) => side.trim().toLowerCase()));
-            setSelectedSupplementaries((current) => current.filter((side) => allowedSides.has(side.name.trim().toLowerCase())));
-          }
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [selectedMain.id, selectedProtein?.id, selectedSupplementaries.map((side) => side.id).join(","), mealType, curatedTitle, curatedNote]);
-
-  const displayTitle = aiSanitized?.dishName || curatedTitle;
-  const displayNote = aiSanitized?.culinaryNote || curatedNote;
+  const displayTitle = curatedTitle;
+  const displayNote = curatedNote;
 
   const comboTags = getComboNutrientTags(
     selectedMain,
@@ -130,7 +91,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
           return (
             <span
               key={tag}
-              className={`text-[9px] font-black uppercase tracking-tight px-1.5 py-0.5 rounded border ${badge}`}
+              className={`text-xs font-black uppercase tracking-tight px-1.5 py-0.5 rounded border ${badge}`}
             >
               {icon} {tag.replace("High ", "")}
             </span>
@@ -145,7 +106,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
       {/* Top Card: Curated Meal Presentation */}
       <div className="p-5 sm:p-6 bg-gradient-to-br from-amber-100 via-amber-50 to-white dark:from-[#2D1B03] dark:via-stone-900 dark:to-stone-900 rounded-3xl border-2 border-stone-900 dark:border-amber-500/50 shadow-brutal dark:shadow-brutal-dark space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-stone-900 dark:text-amber-200 bg-amber-300 dark:bg-amber-500/20 px-2.5 py-0.5 rounded-full border border-stone-900 dark:border-amber-500/40 shadow-2xs">
+          <span className="text-xs font-black uppercase tracking-wider text-stone-900 dark:text-amber-200 bg-amber-300 dark:bg-amber-500/20 px-2.5 py-0.5 rounded-full border border-stone-900 dark:border-amber-500/40 shadow-2xs">
             Curated Meal
           </span>
           <span className="text-xs font-bold text-stone-600 dark:text-stone-400">
@@ -169,7 +130,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
             {comboTags.map((tag) => (
               <span
                 key={tag}
-                className="px-2 py-0.5 rounded-md bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 text-[10px] font-extrabold border border-stone-900/40 dark:border-stone-700 shadow-2xs"
+                className="px-2 py-0.5 rounded-md bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 text-xs font-extrabold border border-stone-900/40 dark:border-stone-700 shadow-2xs"
               >
                 {tag}
               </span>
@@ -185,7 +146,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
             <Grains size={26} weight="duotone" className="text-amber-800 dark:text-amber-300" />
           </div>
           <div className="min-w-0">
-            <span className="text-[10px] font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+            <span className="text-xs font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
               Anchor Base
             </span>
             <h4 className="text-base sm:text-lg font-display font-black text-stone-900 dark:text-stone-100 truncate">
@@ -198,7 +159,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
         <button
           type="button"
           onClick={onChangeMain}
-          className="text-xs font-black text-stone-900 dark:text-stone-100 py-2 px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-xs active:translate-x-[1px] active:translate-y-[1px] shrink-0 transition-all"
+          className="inline-flex items-center justify-center min-h-11 text-xs font-black text-stone-900 dark:text-stone-100 py-2 px-3.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-xs active:translate-x-[1px] active:translate-y-[1px] shrink-0 transition-all"
         >
           Change
         </button>
@@ -212,7 +173,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
               <Egg size={24} weight="duotone" className="text-emerald-800 dark:text-emerald-300" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+              <span className="text-xs font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
                 Protein Source
               </span>
               <h4 className="text-base sm:text-lg font-display font-black text-stone-900 dark:text-stone-100 truncate">
@@ -225,7 +186,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
           <button
             type="button"
             onClick={() => setIsChangingProtein((prev) => !prev)}
-            className={`text-xs font-black py-2 px-3.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-xs active:translate-x-[1px] active:translate-y-[1px] shrink-0 transition-all ${
+            className={`inline-flex items-center justify-center min-h-11 text-xs font-black py-2 px-3.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-xs active:translate-x-[1px] active:translate-y-[1px] shrink-0 transition-all ${
               isChangingProtein
                 ? "bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900"
                 : "bg-emerald-200 hover:bg-emerald-300 text-stone-900 dark:bg-emerald-500/20 dark:hover:bg-emerald-500/30 dark:text-emerald-300 dark:border-emerald-500/50"
@@ -254,7 +215,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
                       setSelectedProtein(protein);
                       setIsChangingProtein(false);
                     }}
-                    className={`py-2 px-3 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all flex items-center gap-1.5 ${
+                    className={`min-h-11 py-2 px-3 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all flex items-center gap-1.5 ${
                       isSelected
                         ? "bg-amber-300 text-stone-900 dark:bg-amber-400 dark:text-stone-950 shadow-brutal-xs"
                         : "bg-stone-50 hover:bg-stone-100 text-stone-800 dark:bg-stone-800 dark:hover:bg-stone-700 dark:text-stone-200"
@@ -271,7 +232,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
                   setSelectedProtein(undefined);
                   setIsChangingProtein(false);
                 }}
-                className={`py-2 px-3 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all ${
+                className={`inline-flex items-center justify-center min-h-11 py-2 px-3 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all ${
                   !selectedProtein
                     ? "bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900"
                     : "bg-stone-100 hover:bg-stone-200 text-stone-700 dark:bg-stone-800 dark:hover:bg-stone-700 dark:text-stone-400"
@@ -292,7 +253,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
               <ForkKnife size={24} weight="duotone" className="text-purple-800 dark:text-purple-300" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+              <span className="text-xs font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
                 Greens, Accents &amp; Sides
               </span>
               <h4 className="text-base sm:text-lg font-display font-black text-stone-900 dark:text-stone-100 truncate">
@@ -301,7 +262,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
                   : "None selected"}
               </h4>
               {selectedSupplementaries.length > 0 && (
-                <span className="text-[10px] font-black text-purple-900 dark:text-purple-300 bg-purple-100 dark:bg-purple-950/60 px-2 py-0.5 rounded-full border border-purple-300 dark:border-purple-800 inline-block mt-0.5">
+                <span className="text-xs font-black text-purple-900 dark:text-purple-300 bg-purple-100 dark:bg-purple-950/60 px-2 py-0.5 rounded-full border border-purple-300 dark:border-purple-800 inline-block mt-0.5">
                   {selectedSupplementaries.length} selected
                 </span>
               )}
@@ -311,7 +272,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
           <button
             type="button"
             onClick={() => setIsChangingSides((prev) => !prev)}
-            className={`text-xs font-black py-2 px-3.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-xs active:translate-x-[1px] active:translate-y-[1px] shrink-0 transition-all ${
+            className={`inline-flex items-center justify-center min-h-11 text-xs font-black py-2 px-3.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-xs dark:shadow-brutal-dark-xs active:translate-x-[1px] active:translate-y-[1px] shrink-0 transition-all ${
               isChangingSides
                 ? "bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900"
                 : "bg-purple-200 hover:bg-purple-300 text-stone-900 dark:bg-purple-500/20 dark:hover:bg-purple-500/30 dark:text-purple-300 dark:border-purple-500/50"
@@ -332,7 +293,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedSupplementaries([])}
-                  className="text-xs font-black text-rose-700 dark:text-rose-400 hover:underline"
+                  className="inline-flex items-center justify-center min-h-11 text-xs font-black text-rose-700 dark:text-rose-400 hover:underline"
                 >
                   Clear all
                 </button>
@@ -354,7 +315,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
                           : [...prev, side]
                       );
                     }}
-                    className={`py-2 px-3 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all flex items-center gap-1.5 ${
+                    className={`min-h-11 py-2 px-3 rounded-xl border-2 border-stone-900 dark:border-stone-700 text-xs font-black transition-all flex items-center gap-1.5 ${
                       isSelected
                         ? "bg-purple-300 text-stone-900 dark:bg-purple-400 dark:text-stone-950 shadow-brutal-xs"
                         : "bg-stone-50 hover:bg-stone-100 text-stone-800 dark:bg-stone-800 dark:hover:bg-stone-700 dark:text-stone-200"
@@ -385,7 +346,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
 
         <button
           onClick={handleConfirm}
-          className="w-full py-4 px-6 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-stone-900 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-stone-950 font-black text-base border-2 border-stone-900 dark:border-emerald-600/60 shadow-brutal dark:shadow-brutal-dark hover:shadow-brutal-hover active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center justify-center gap-2.5"
+          className="min-h-11 w-full py-4 px-6 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-stone-900 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-stone-950 font-black text-base border-2 border-stone-900 dark:border-emerald-600/60 shadow-brutal dark:shadow-brutal-dark hover:shadow-brutal-hover active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center justify-center gap-2.5"
         >
           <span>Looks Delicious · Confirm Plate</span>
           <ArrowRight size={18} weight="bold" />

@@ -53,10 +53,6 @@ describe("Component import integrity", () => {
     await import("../components/GentleSafetyNet");
   });
 
-  it("imports NotionSettingsModal", async () => {
-    await import("../components/NotionSettingsModal");
-  });
-
   it("imports NotificationModal", async () => {
     await import("../components/NotificationModal");
   });

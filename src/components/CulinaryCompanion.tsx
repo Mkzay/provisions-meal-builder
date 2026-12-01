@@ -1,11 +1,6 @@
 "use client";
 
 import {
-  BowlFood,
-  CheckCircle,
-  Egg,
-  ForkKnife,
-  Heart,
   Lightbulb,
   Sparkle,
 } from "@/components/icons";
@@ -87,7 +82,7 @@ export const CulinaryCompanion: React.FC<CulinaryCompanionProps> = ({
   );
 
   return (
-    <aside className="w-full lg:w-76 xl:w-80 space-y-4 shrink-0">
+    <aside className="w-full lg:w-[19rem] xl:w-80 space-y-4 shrink-0">
       {/* Live Plate Card */}
       <div className="p-5 rounded-3xl bg-[#FEF08A] dark:bg-stone-900 border-2 border-stone-900 dark:border-amber-500/40 shadow-brutal dark:shadow-brutal-dark space-y-4">
         <div className="flex items-center justify-between">
@@ -96,11 +91,11 @@ export const CulinaryCompanion: React.FC<CulinaryCompanionProps> = ({
           </span>
           <div className="flex items-center gap-1.5">
             {hitPriorities.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-300 dark:bg-emerald-500/20 text-stone-900 dark:text-emerald-300 border border-stone-900 dark:border-emerald-500/50 shadow-2xs">
+              <span className="px-2 py-0.5 rounded-full text-xs font-black bg-emerald-300 dark:bg-emerald-500/20 text-stone-900 dark:text-emerald-300 border border-stone-900 dark:border-emerald-500/50 shadow-2xs">
                 ✓ {hitPriorities.join(" & ")}
               </span>
             )}
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 border border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 border border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm">
               {mealType}
             </span>
           </div>
