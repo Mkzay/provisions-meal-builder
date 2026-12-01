@@ -2,6 +2,7 @@
 
 import { motion, PanInfo, useDragControls, useReducedMotion } from "framer-motion";
 import React, { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * The one wrapper every dialog and bottom sheet uses. It owns the behaviour that
@@ -11,6 +12,10 @@ import React, { useEffect, useId, useRef } from "react";
  *  - tapping the backdrop closes
  *  - the page behind does not scroll
  *  - on phones, the handle at the top can be dragged down to dismiss
+ *  - the phone's back gesture (or the browser Back button) closes it instead of
+ *    leaving the page
+ *  - it renders at the end of <body>, so no parent transform or stacking context
+ *    can trap it under the header or the bottom tabs
  *
  * Mount it only while the dialog is open.
  */
@@ -56,6 +61,31 @@ function unlockScroll() {
   scrollLocks = 0;
   document.body.style.overflow = savedOverflow;
   document.body.style.paddingRight = savedPaddingRight;
+}
+
+// Back gesture: each open dialog adds one history entry for the same URL. Going back
+// removes it and closes the top dialog. Closing a dialog any other way (X, Escape,
+// backdrop) takes its entry back off, so Back never has to be pressed twice.
+const HISTORY_KEY = "provisionsDialog";
+let ignoredPops = 0;
+
+function pushDialogEntry(id: string) {
+  try {
+    window.history.pushState({ ...(window.history.state ?? {}), [HISTORY_KEY]: id }, "");
+  } catch {
+    // Some in-app browsers refuse pushState; the dialog still works without it.
+  }
+}
+
+/** Removes this dialog's entry if it is still the current one. */
+function popDialogEntry(id: string) {
+  try {
+    if (window.history.state?.[HISTORY_KEY] !== id) return;
+    ignoredPops++;
+    window.history.back();
+  } catch {
+    // Nothing to undo.
+  }
 }
 
 function visibleFocusable(root: Element | null): HTMLElement[] {
@@ -128,8 +158,23 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     };
     document.addEventListener("keydown", handleKeyDown);
 
+    let closedByBack = false;
+    pushDialogEntry(id);
+    const handlePopState = () => {
+      if (ignoredPops > 0) {
+        ignoredPops--;
+        return;
+      }
+      if (openStack[openStack.length - 1] !== id) return;
+      closedByBack = true;
+      onCloseRef.current();
+    };
+    window.addEventListener("popstate", handlePopState);
+
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("popstate", handlePopState);
+      if (!closedByBack) popDialogEntry(id);
       const index = openStack.lastIndexOf(id);
       if (index >= 0) openStack.splice(index, 1);
       unlockScroll();
@@ -149,7 +194,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     if (shouldDismissDrag(info.offset.y, info.velocity.y)) onCloseRef.current();
   };
 
-  return (
+  return createPortal(
     <div
       className={`fixed inset-0 ${zClassName} flex justify-center bg-stone-900/60 backdrop-blur-sm ${
         isSheet ? "items-end sm:items-center p-0 sm:p-4" : "items-center p-4"
@@ -191,6 +236,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
         )}
         {children}
       </motion.div>
-    </div>
+    </div>,
+    document.body
   );
 };

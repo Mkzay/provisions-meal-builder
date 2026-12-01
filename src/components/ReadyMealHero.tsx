@@ -4,6 +4,7 @@ import { ArrowRight, CookingPot, Fire } from "@/components/icons";
 import { MealType, ReadyMeal } from "@/lib/types";
 import { motion } from "framer-motion";
 import React from "react";
+import { KcalTag } from "@/components/KcalTag";
 
 interface ReadyMealHeroProps {
   readyMeals: ReadyMeal[];
@@ -51,12 +52,12 @@ export const ReadyMealHero: React.FC<ReadyMealHeroProps> = ({
               whileTap={{ scale: 0.99 }}
               className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 bg-white dark:bg-stone-900 rounded-3xl border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm hover:shadow-brutal dark:hover:shadow-brutal-dark transition-all"
             >
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 min-w-0">
                 <div className="w-[3.25rem] h-[3.25rem] rounded-2xl bg-[#FEF08A] dark:bg-amber-950/80 border-2 border-stone-900 dark:border-amber-600/70 text-stone-900 dark:text-amber-300 flex items-center justify-center shrink-0 shadow-brutal-sm">
                   <CookingPot size={26} weight="duotone" />
                 </div>
-                <div>
-                  <h4 className="font-display font-black text-lg sm:text-xl text-stone-900 dark:text-stone-100 leading-tight">
+                <div className="min-w-0">
+                  <h4 className="font-display font-black text-lg sm:text-xl text-stone-900 dark:text-stone-100 leading-tight break-words">
                     {meal.name}
                   </h4>
                   <div className="flex items-center gap-2 mt-2 flex-wrap">
@@ -67,6 +68,7 @@ export const ReadyMealHero: React.FC<ReadyMealHeroProps> = ({
                     <span className="inline-flex items-center text-xs font-bold text-stone-600 dark:text-stone-300 px-2.5 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700">
                       0 min prep
                     </span>
+                    <KcalTag kcalPer100g={meal.kcalPer100g} source={meal.kcalSource} />
                   </div>
                 </div>
               </div>

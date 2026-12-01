@@ -28,6 +28,9 @@ export type FlowStep = "meal_type" | "ready_meal" | "mode_select" | "manual_pick
 
 let replayInFlight: Promise<void> | null = null;
 
+/** Shortest gap between two refreshes triggered by coming back to the app. */
+const FOREGROUND_SYNC_GAP_MS = 4000;
+
 /**
  * Sends the changes waiting on this device, oldest first. One run at a time, so a
  * reconnect and a tap on "Sync now" never send the same change twice.
@@ -102,8 +105,21 @@ export function useMealBuilder(owner: string = "User", nutrientPriorities?: Nutr
     // The first run only sends; the catalogue is already loading above.
     void replayOutbox();
     const onReconnect = () => void syncNowRef.current();
+    // Back in the app after using another one (or another device): send what waited and
+    // reload the kitchen, at most every few seconds so quick app switches stay cheap.
+    let lastForegroundSync = Date.now();
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || !navigator.onLine) return;
+      if (Date.now() - lastForegroundSync < FOREGROUND_SYNC_GAP_MS) return;
+      lastForegroundSync = Date.now();
+      void syncNowRef.current();
+    };
     window.addEventListener("online", onReconnect);
-    return () => window.removeEventListener("online", onReconnect);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("online", onReconnect);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   const availableReadyMeals = getAvailableReadyMeals(catalogue.readyMeals, mealType);

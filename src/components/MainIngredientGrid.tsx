@@ -12,6 +12,7 @@ import {
 import { Ingredient, NutrientTag } from "@/lib/types";
 import { motion } from "framer-motion";
 import React from "react";
+import { KcalTag } from "@/components/KcalTag";
 
 interface MainIngredientGridProps {
   mains: Ingredient[];
@@ -137,7 +138,7 @@ export const MainIngredientGrid: React.FC<MainIngredientGridProps> = ({
         </p>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5 sm:gap-4">
         {mains.map((main) => {
           const visual = getIngredientVisual(main.name);
 
@@ -159,9 +160,10 @@ export const MainIngredientGrid: React.FC<MainIngredientGridProps> = ({
               >
                 {visual.icon}
               </div>
-              <span className="font-display font-black text-stone-900 dark:text-stone-100 text-sm sm:text-base leading-snug">
+              <span className="font-display font-black text-stone-900 dark:text-stone-100 text-sm sm:text-base leading-snug break-words max-w-full">
                 {main.name}
               </span>
+              <KcalTag kcalPer100g={main.kcalPer100g} source={main.kcalSource} className="mt-1" />
               {renderMicroTags(main.nutrientTags)}
             </motion.button>
           );

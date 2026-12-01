@@ -10,6 +10,7 @@ import {
 } from "@/components/icons";
 import { Ingredient, MealType, ReadyMeal } from "@/lib/types";
 import React from "react";
+import { KcalTag } from "@/components/KcalTag";
 
 interface KitchenSidebarProps {
   readyMeals: ReadyMeal[];
@@ -44,7 +45,7 @@ export const KitchenSidebar: React.FC<KitchenSidebarProps> = ({
   const availableIngredients = ingredients.filter((i) => i.available);
 
   return (
-    <aside className="w-full lg:w-[19rem] xl:w-80 space-y-4 shrink-0">
+    <aside className="w-full min-w-0 space-y-4">
       {/* Kitchen Hub Status Card */}
       <div className="p-5 rounded-3xl bg-white dark:bg-stone-900 border-2 border-stone-900 dark:border-stone-700 shadow-brutal dark:shadow-brutal-dark space-y-3">
         <div className="flex items-center justify-between">
@@ -143,15 +144,20 @@ export const KitchenSidebar: React.FC<KitchenSidebarProps> = ({
                 onClick={() => onSelectReadyMeal(meal)}
                 className="min-h-11 w-full p-3 rounded-2xl bg-white dark:bg-stone-900 border-2 border-stone-900 dark:border-stone-700 text-left transition-all group flex items-center justify-between shadow-brutal-sm dark:shadow-brutal-dark-sm hover:translate-x-[1px]"
               >
-                <div>
-                  <div className="text-xs font-black text-stone-900 dark:text-stone-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                <div className="min-w-0">
+                  <div className="text-xs font-black text-stone-900 dark:text-stone-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors break-words">
                     {meal.name}
                   </div>
                   <span className="text-xs font-bold text-stone-500 dark:text-stone-400">
                     {meal.mealTypes.join(", ")}
                   </span>
+                  {meal.kcalPer100g !== undefined && (
+                    <span className="block">
+                      <KcalTag kcalPer100g={meal.kcalPer100g} source={meal.kcalSource} />
+                    </span>
+                  )}
                 </div>
-                <span className="text-xs font-black text-stone-900 dark:text-stone-950 bg-emerald-200 dark:bg-emerald-300 px-2 py-0.5 rounded-lg border border-stone-900 group-hover:translate-x-0.5 transition-transform">
+                <span className="shrink-0 ml-2 text-xs font-black text-stone-900 dark:text-stone-950 bg-emerald-200 dark:bg-emerald-300 px-2 py-0.5 rounded-lg border border-stone-900 group-hover:translate-x-0.5 transition-transform">
                   Eat →
                 </span>
               </button>

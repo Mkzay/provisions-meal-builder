@@ -192,7 +192,27 @@ export function applyOptimisticLeftover(
   return nextCatalogue;
 }
 
+const LAST_OWNER_KEY = "provisions_last_owner_v1";
+
+/** Remembers whose kitchen this device last opened, so it can open offline. Cleared on sign-out. */
+export function rememberOwner(owner: string): void {
+  try {
+    localStorage.setItem(LAST_OWNER_KEY, owner);
+  } catch {
+    // Storage unavailable: the app just won't open offline.
+  }
+}
+
+export function getRememberedOwner(): string | null {
+  try {
+    return localStorage.getItem(LAST_OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
 const DEVICE_CACHE_PREFIXES = [
+  LAST_OWNER_KEY,
   "provisions_catalogue_cache_",
   "provisions_profile_cache_",
   "provisions_companion_note_",
@@ -201,8 +221,8 @@ const DEVICE_CACHE_PREFIXES = [
 ];
 
 /**
- * Removes every per-person copy this browser holds (catalogue, profile, notes and
- * queued offline writes). Called on sign-out so the next person on the device
+ * Removes every per-person copy this browser holds (catalogue, profile, notes,
+ * queued offline writes and the pages saved for offline use). Called on sign-out so the next person on the device
  * cannot see them, and so queued writes are never replayed into another account.
  */
 export function clearDeviceCaches(): void {
@@ -216,5 +236,16 @@ export function clearDeviceCaches(): void {
     keys.forEach((key) => localStorage.removeItem(key));
   } catch {
     // Storage unavailable: nothing to clear.
+  }
+  // Pages and build files the service worker saved for offline use (public/sw.js).
+  try {
+    if ("caches" in window) {
+      void caches
+        .keys()
+        .then((names) => Promise.all(names.filter((name) => name.startsWith("provisions-")).map((name) => caches.delete(name))))
+        .catch(() => {});
+    }
+  } catch {
+    // Cache Storage unavailable (some private modes): nothing to clear.
   }
 }

@@ -62,6 +62,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       root.classList.remove("dark");
     }
     root.style.colorScheme = resolvedTheme;
+    // Status bar and browser chrome follow the theme chosen in the app, not just the OS.
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+      meta.setAttribute("content", resolvedTheme === "dark" ? "#141210" : "#FDFBF7");
+      meta.removeAttribute("media");
+    });
   }, [resolvedTheme]);
 
   const setTheme = (nextTheme: Theme) => {

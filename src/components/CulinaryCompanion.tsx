@@ -9,6 +9,7 @@ import { getComboNutrientTags } from "@/lib/nutrient-curation";
 import { getClientProfileCached } from "@/lib/profile-storage";
 import React from "react";
 import { CompanionNoteCard } from "./CompanionNoteCard";
+import { KcalTag } from "@/components/KcalTag";
 
 interface CulinaryCompanionProps {
   mealType: MealType;
@@ -21,6 +22,14 @@ interface CulinaryCompanionProps {
   missingUpgrade?: MissingUpgradeSuggestion;
   owner?: string;
 }
+
+/** kcal per 100 g under an item's name on the plate, when the item has one. */
+const PlateKcal: React.FC<{ item?: { kcalPer100g?: number; kcalSource?: string } }> = ({ item }) =>
+  item?.kcalPer100g !== undefined ? (
+    <span className="block">
+      <KcalTag kcalPer100g={item.kcalPer100g} source={item.kcalSource} />
+    </span>
+  ) : null;
 
 export const CulinaryCompanion: React.FC<CulinaryCompanionProps> = ({
   mealType,
@@ -82,7 +91,7 @@ export const CulinaryCompanion: React.FC<CulinaryCompanionProps> = ({
   );
 
   return (
-    <aside className="w-full lg:w-[19rem] xl:w-80 space-y-4 shrink-0">
+    <aside className="w-full min-w-0 space-y-4">
       {/* Live Plate Card */}
       <div className="p-5 rounded-3xl bg-[#FEF08A] dark:bg-stone-900 border-2 border-stone-900 dark:border-amber-500/40 shadow-brutal dark:shadow-brutal-dark space-y-4">
         <div className="flex items-center justify-between">
@@ -112,27 +121,34 @@ export const CulinaryCompanion: React.FC<CulinaryCompanionProps> = ({
 
         {/* Live Plate Layer Pills */}
         <div className="space-y-2 pt-2 border-t-2 border-stone-900/20 dark:border-stone-800 text-xs font-bold">
-          <div className="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm">
-            <span className="text-stone-600 dark:text-stone-400">Anchor Base</span>
-            <span className="font-black text-stone-900 dark:text-stone-100">
+          <div className="flex items-start justify-between gap-3 p-2.5 rounded-xl bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm">
+            <span className="shrink-0 text-stone-600 dark:text-stone-400">Base</span>
+            <span className="min-w-0 text-right break-words font-black text-stone-900 dark:text-stone-100">
               {readyMeal ? readyMeal.name : mainIngredient ? mainIngredient.name : "Not picked"}
+              <PlateKcal item={readyMeal ?? mainIngredient} />
             </span>
           </div>
 
-          <div className="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm">
-            <span className="text-stone-600 dark:text-stone-400">Protein</span>
-            <span className="font-black text-stone-900 dark:text-stone-100">
+          <div className="flex items-start justify-between gap-3 p-2.5 rounded-xl bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm">
+            <span className="shrink-0 text-stone-600 dark:text-stone-400">Protein</span>
+            <span className="min-w-0 text-right break-words font-black text-stone-900 dark:text-stone-100">
               {readyMeal ? "Included" : protein ? protein.name : "None / Plain"}
+              {!readyMeal && <PlateKcal item={protein} />}
             </span>
           </div>
 
-          <div className="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm">
-            <span className="text-stone-600 dark:text-stone-400">Greens & Sides</span>
-            <span className="font-black text-stone-900 dark:text-stone-100 truncate max-w-[150px] text-right">
+          <div className="flex items-start justify-between gap-3 p-2.5 rounded-xl bg-white dark:bg-stone-800 border-2 border-stone-900 dark:border-stone-700 shadow-brutal-sm dark:shadow-brutal-dark-sm">
+            <span className="shrink-0 text-stone-600 dark:text-stone-400">Sides</span>
+            <span className="min-w-0 text-right break-words font-black text-stone-900 dark:text-stone-100">
               {readyMeal
                 ? "Included"
                 : effectiveSupps.length > 0
-                ? effectiveSupps.map((s) => s.name).join(", ")
+                ? effectiveSupps.map((s) => (
+                    <span key={s.id} className="block">
+                      {s.name}
+                      <PlateKcal item={s} />
+                    </span>
+                  ))
                 : "None"}
             </span>
           </div>

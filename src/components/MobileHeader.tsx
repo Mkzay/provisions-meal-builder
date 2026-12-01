@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, User } from "@/components/icons";
+import { Bell } from "@/components/icons";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { MealType } from "@/lib/types";
 import React from "react";
@@ -9,7 +9,6 @@ interface MobileHeaderProps {
   owner: string;
   mealType: MealType;
   onOpenNotification: () => void;
-  onOpenProfile: () => void;
   onOpenWalkthrough?: () => void;
 }
 
@@ -17,7 +16,6 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   owner,
   mealType,
   onOpenNotification,
-  onOpenProfile,
   onOpenWalkthrough,
 }) => {
   const getGreeting = () => {
@@ -44,21 +42,19 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
   return (
     <header className="sm:hidden sticky top-0 z-30 bg-stone-50/95 dark:bg-[#141210]/95 backdrop-blur-md border-b-2 border-stone-900 dark:border-stone-800 px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top,14px))] pb-3.5 flex items-center justify-between shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
-      {/* Left: Greeting & Meal Badge */}
-      <div className="flex flex-col">
-        <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider leading-none">
+      {/* Left: meal time, then the greeting as the title. Takes all the room the buttons leave. */}
+      <div className="flex flex-col min-w-0 flex-1 pr-3">
+        <span className="text-xs font-bold text-stone-600 dark:text-stone-400 leading-tight">
+          <span aria-hidden="true">{getMealEmoji(mealType)} </span>
+          {mealType} time
+        </span>
+        <span className="font-display font-black text-base text-stone-900 dark:text-stone-100 leading-tight truncate">
           {getGreeting()}, {owner}
         </span>
-        <div className="flex items-center gap-1.5 mt-1.5">
-          <span className="text-sm leading-none">{getMealEmoji(mealType)}</span>
-          <span className="text-xs font-black text-stone-900 dark:text-amber-200 bg-amber-200 dark:bg-amber-500/20 border border-stone-900 dark:border-amber-500/40 px-2 py-0.5 rounded-md shadow-brutal-xs leading-none">
-            {mealType} Time
-          </span>
-        </div>
       </div>
 
-      {/* Right: Tour, Theme Toggle, Quick Notifications & Profile Avatar */}
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      {/* Right: theme, tour and notifications. Profile is the Hub tab in the bottom bar. */}
+      <div className="flex items-center gap-2 shrink-0">
         <ThemeToggle />
         {onOpenWalkthrough && (
           <button
@@ -78,14 +74,6 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
           aria-label="Notifications"
         >
           <Bell size={16} weight="bold" />
-        </button>
-        <button
-          type="button"
-          onClick={onOpenProfile}
-          className="min-h-11 min-w-11 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-amber-300 dark:bg-amber-400 text-stone-900 dark:text-stone-950 font-black text-xs shadow-brutal-xs flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5 transition-transform"
-          aria-label="Profile and Settings"
-        >
-          {owner ? owner.charAt(0).toUpperCase() : <User size={16} weight="bold" />}
         </button>
       </div>
     </header>

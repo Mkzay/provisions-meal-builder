@@ -78,7 +78,7 @@ export default function SignupPage() {
   )}`;
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 bg-[#FAF8F5] dark:bg-[#141210] overflow-x-clip select-none py-10">
+    <div className="relative min-h-[100svh] flex flex-col items-center justify-center p-3 sm:p-6 bg-[#FAF8F5] dark:bg-[#141210] overflow-x-clip select-none py-10">
       <CulinaryBackdropSvg />
 
       {/* Retro Dotted Background Grid */}

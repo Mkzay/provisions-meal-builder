@@ -17,6 +17,7 @@ import {
 } from "@/lib/pairings";
 import { Ingredient, MealType, NutrientTag, PairingResult } from "@/lib/types";
 import React, { useState } from "react";
+import { KcalTag } from "@/components/KcalTag";
 
 interface PairingCustomizerProps {
   selectedMain: Ingredient;
@@ -149,9 +150,10 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
             <span className="text-xs font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
               Anchor Base
             </span>
-            <h4 className="text-base sm:text-lg font-display font-black text-stone-900 dark:text-stone-100 truncate">
+            <h4 className="text-base sm:text-lg font-display font-black text-stone-900 dark:text-stone-100 break-words">
               {selectedMain.name}
             </h4>
+            <KcalTag kcalPer100g={selectedMain.kcalPer100g} source={selectedMain.kcalSource} />
             {renderMicroTags(selectedMain.nutrientTags)}
           </div>
         </div>
@@ -223,6 +225,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
                   >
                     {isSelected && <Check size={14} weight="bold" />}
                     <span>{protein.name}</span>
+                    <KcalTag kcalPer100g={protein.kcalPer100g} source={protein.kcalSource} className="opacity-80" />
                   </button>
                 );
               })}
@@ -323,6 +326,7 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
                   >
                     {isSelected && <Check size={14} weight="bold" />}
                     <span>{side.name}</span>
+                    <KcalTag kcalPer100g={side.kcalPer100g} source={side.kcalSource} className="opacity-80" />
                   </button>
                 );
               })}

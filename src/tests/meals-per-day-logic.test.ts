@@ -56,12 +56,13 @@ describe("Meals Per Day Logic & Clean UI Verification", () => {
     expect(profileSectionCode.includes("count: 4")).toBe(true);
   });
 
-  it("verifies 3rd card in 3-meal plan expands to full width on desktop view", () => {
+  it("verifies 3rd card in 3-meal plan spans the row on medium screens and joins one row on wide ones", () => {
     const selectorCode = fs.readFileSync(
       path.join(__dirname, "../components/MealTypeSelector.tsx"),
       "utf-8"
     );
-    expect(selectorCode.includes('isThirdInThree ? "sm:col-span-2 w-full" : ""')).toBe(true);
+    expect(selectorCode.includes('isThirdInThree ? "sm:col-span-2 2xl:col-span-1 w-full" : ""')).toBe(true);
+    expect(selectorCode.includes('3: "2xl:grid-cols-3"')).toBe(true);
     expect(selectorCode.includes("calc(50%-0.625rem)")).toBe(false);
   });
 
