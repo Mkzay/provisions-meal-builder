@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, PanInfo, useDragControls, useReducedMotion } from "framer-motion";
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 /**
@@ -26,8 +26,12 @@ export interface ModalShellProps {
   labelledBy?: string;
   /** Used when there is no visible heading to point at. */
   label?: string;
-  /** "sheet" sits at the bottom on phones; "center" is always centred. */
-  variant?: "sheet" | "center";
+  /**
+   * "sheet" sits at the bottom on phones; "center" is always centred.
+   * "screen" is a full-screen page on phones and tablets (under 1024px) that slides in
+   * from the right like a pushed screen, and a centred dialog on larger screens.
+   */
+  variant?: "sheet" | "center" | "screen";
   /** Classes for the panel itself: size, colours, padding. */
   panelClassName: string;
   /** Extra classes for the drag handle wrapper, for panels that have their own padding. */
@@ -87,6 +91,23 @@ function popDialogEntry(id: string) {
     // Nothing to undo.
   }
 }
+
+// Matches Tailwind's lg breakpoint: below it, "screen" dialogs are full-screen pages.
+const SMALL_SCREEN = "(max-width: 1023px)";
+
+function subscribeSmallScreen(onChange: () => void) {
+  const query = window.matchMedia(SMALL_SCREEN);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function useIsSmallScreen(): boolean {
+  return useSyncExternalStore(subscribeSmallScreen, () => window.matchMedia(SMALL_SCREEN).matches, () => false);
+}
+
+// On small screens a "screen" panel fills the viewport, whatever size the dialog asks for.
+const SCREEN_PANEL =
+  "max-lg:!w-full max-lg:!max-w-none max-lg:!h-[100dvh] max-lg:!max-h-none max-lg:!rounded-none max-lg:!border-0 max-lg:!shadow-none";
 
 function visibleFocusable(root: Element | null): HTMLElement[] {
   if (!root) return [];
@@ -182,13 +203,25 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     };
   }, [id]);
 
+  const isSmallScreen = useIsSmallScreen();
+  const isScreen = variant === "screen";
+  // On phones and tablets a "screen" dialog is a page pushed in from the right.
+  const isPage = isScreen && isSmallScreen;
   const isSheet = variant === "sheet";
   const hidden = reduceMotion
     ? { opacity: 0 }
+    : isPage
+    ? { opacity: 1, x: "100%" }
     : isSheet
     ? { opacity: 0, y: 28 }
     : { opacity: 0, scale: 0.95, y: 12 };
-  const shown = reduceMotion ? { opacity: 1 } : isSheet ? { opacity: 1, y: 0 } : { opacity: 1, scale: 1, y: 0 };
+  const shown = reduceMotion
+    ? { opacity: 1 }
+    : isPage
+    ? { opacity: 1, x: 0 }
+    : isSheet
+    ? { opacity: 1, y: 0 }
+    : { opacity: 1, scale: 1, y: 0 };
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (shouldDismissDrag(info.offset.y, info.velocity.y)) onCloseRef.current();
@@ -197,7 +230,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   return createPortal(
     <div
       className={`fixed inset-0 ${zClassName} flex justify-center bg-stone-900/60 backdrop-blur-sm ${
-        isSheet ? "items-end sm:items-center p-0 sm:p-4" : "items-center p-4"
+        isScreen ? "items-stretch lg:items-center p-0 lg:p-4" : isSheet ? "items-end sm:items-center p-0 sm:p-4" : "items-center p-4"
       }`}
       onMouseDown={(e) => {
         pressedBackdrop.current = e.target === e.currentTarget;
@@ -223,8 +256,10 @@ export const ModalShell: React.FC<ModalShellProps> = ({
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={{ top: 0, bottom: 0.7 }}
         onDragEnd={handleDragEnd}
-        className={`outline-none ${panelClassName}`}
+        className={`outline-none ${panelClassName} ${isScreen ? SCREEN_PANEL : ""}`}
       >
+        {/* Full-screen page: keep the content clear of the notch. */}
+        {isPage && <div aria-hidden="true" className="shrink-0 h-[env(safe-area-inset-top)]" />}
         {isSheet && (
           <div
             aria-hidden="true"
@@ -235,6 +270,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
           </div>
         )}
         {children}
+        {isPage && <div aria-hidden="true" className="shrink-0 h-[env(safe-area-inset-bottom)]" />}
       </motion.div>
     </div>,
     document.body

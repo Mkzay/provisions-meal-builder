@@ -9,6 +9,7 @@ import { MealProfile } from "@/lib/types";
 import { signOut } from "next-auth/react";
 import { clearDeviceCaches } from "@/lib/offline-storage";
 import React, { useState } from "react";
+import { ScreenBackButton } from "@/components/ScreenBackButton";
 
 export type PersonalHubTab = "profile" | "progress";
 
@@ -40,12 +41,13 @@ const PersonalHubModalBody: React.FC<PersonalHubModalProps> = ({
     <ModalShell
       onClose={onClose}
       labelledBy="personal-hub-modal-title"
+      variant="screen"
       panelClassName="relative w-full max-w-lg max-h-[92dvh] sm:max-h-[88vh] flex flex-col bg-[#FAF8F5] dark:bg-[#181614] border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl shadow-brutal-lg dark:shadow-[6px_6px_0px_#000000] overflow-hidden"
     >
-          {/* Mobile Bottom Sheet Pull Bar */}
           {/* Header */}
-          <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b-2 border-stone-900 dark:border-stone-800 shrink-0 bg-[#FAF8F5] dark:bg-[#181614]">
-            <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between gap-2 px-5 sm:px-6 py-4 border-b-2 border-stone-900 dark:border-stone-800 shrink-0 bg-[#FAF8F5] dark:bg-[#181614]">
+            <div className="flex items-center gap-3 min-w-0">
+              <ScreenBackButton onClick={onClose} />
               <div className="w-11 h-11 rounded-2xl bg-rose-200 dark:bg-rose-950/80 border-2 border-stone-900 dark:border-rose-600/70 shadow-brutal-sm dark:shadow-brutal-dark-sm flex items-center justify-center text-stone-900 dark:text-rose-200 shrink-0">
                 {activeTab === "profile" ? (
                   <User size={22} weight="bold" />
@@ -70,7 +72,7 @@ const PersonalHubModalBody: React.FC<PersonalHubModalProps> = ({
             <button
               onClick={onClose}
               aria-label="Close personal space"
-              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all shrink-0"
+              className="hidden lg:inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all shrink-0"
             >
               <X size={18} weight="bold" />
             </button>

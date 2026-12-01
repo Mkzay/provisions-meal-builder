@@ -16,6 +16,7 @@ import { Ingredient, MealType, ReadyMeal, SupplyUpdates } from "@/lib/types";
 import React, { useMemo, useState } from "react";
 import { EditSupplyModal } from "./EditSupplyModal";
 import { FillCaloriesItem, FillCaloriesModal } from "./FillCaloriesModal";
+import { ScreenBackButton } from "@/components/ScreenBackButton";
 
 interface KitchenInventoryModalProps {
   isOpen: boolean;
@@ -115,11 +116,13 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
       <ModalShell
         onClose={onClose}
         label="Kitchen stock and inventory"
+        variant="screen"
         panelClassName="relative w-full max-w-2xl max-h-[92dvh] sm:max-h-[88vh] flex flex-col bg-[#FAF8F5] dark:bg-[#141210] border-[2.5px] border-stone-900 dark:border-stone-700 rounded-t-[28px] sm:rounded-3xl shadow-brutal-lg dark:shadow-brutal-dark overflow-hidden"
       >
           {/* Header */}
           <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b-2 border-stone-900 dark:border-stone-700 shrink-0 bg-[#FAF8F5] dark:bg-[#141210] gap-3">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+              <ScreenBackButton onClick={onClose} />
               <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-emerald-300 dark:bg-emerald-950/60 border-2 border-stone-900 dark:border-emerald-700 shadow-brutal-xs sm:shadow-brutal-sm dark:shadow-brutal-dark-sm flex items-center justify-center text-stone-900 dark:text-emerald-300 shrink-0">
                 <Package size={20} weight="fill" />
               </div>
@@ -132,7 +135,7 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
                 </p>
               </div>
             </div>
-            <button onClick={onClose} aria-label="Close inventory modal" className="inline-flex items-center justify-center min-h-11 min-w-11 p-1.5 sm:p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-xs sm:shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] transition-all shrink-0">
+            <button onClick={onClose} aria-label="Close inventory" className="hidden lg:inline-flex items-center justify-center min-h-11 min-w-11 p-1.5 sm:p-2 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 shadow-brutal-xs sm:shadow-brutal-sm dark:shadow-brutal-dark-sm hover:bg-stone-100 dark:hover:bg-stone-700 active:translate-x-[1px] active:translate-y-[1px] transition-all shrink-0">
               <X size={18} weight="bold" />
             </button>
           </div>
