@@ -17,6 +17,8 @@ export interface EditSupplyItem {
   mealTypes: MealType[];
   kcalPer100g?: number;
   kcalSource?: string;
+  /** Opened from "Add kcal": start in the calories box. */
+  focusCalories?: boolean;
 }
 
 interface EditSupplyModalProps {
@@ -175,7 +177,7 @@ const EditSupplyModalBody: React.FC<EditSupplyModalProps & { item: EditSupplyIte
               </div>
             </div>
 
-            <CaloriesField value={calories} onChange={setCalories} searchText={name} />
+            <CaloriesField value={calories} onChange={setCalories} searchText={name} autoFocus={item.focusCalories} />
 
             {/* Actions */}
             <div className="pt-2 flex justify-end gap-2">

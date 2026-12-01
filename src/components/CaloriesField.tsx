@@ -21,6 +21,8 @@ interface CaloriesFieldProps {
   onChange: (value: CaloriesValue) => void;
   /** What to search for when the person taps "Look up" (usually the item name). */
   searchText: string;
+  /** Put the cursor in the number box when the dialog opens (opened from "Add kcal"). */
+  autoFocus?: boolean;
 }
 
 const MAX_KCAL = 950;
@@ -38,7 +40,7 @@ export function parseCaloriesText(text: string): number | null | undefined {
  * Calories per 100 g for one kitchen item. The person can type a number, or look the
  * item up in USDA FoodData Central and pick the closest match.
  */
-export const CaloriesField: React.FC<CaloriesFieldProps> = ({ value, onChange, searchText }) => {
+export const CaloriesField: React.FC<CaloriesFieldProps> = ({ value, onChange, searchText, autoFocus = false }) => {
   const inputId = useId();
   const hintId = useId();
   const [matches, setMatches] = useState<FoodEnergyMatch[] | null>(null);
@@ -88,6 +90,7 @@ export const CaloriesField: React.FC<CaloriesFieldProps> = ({ value, onChange, s
         <div className="relative flex-1 min-w-0">
           <input
             id={inputId}
+            autoFocus={autoFocus}
             type="text"
             inputMode="decimal"
             autoComplete="off"

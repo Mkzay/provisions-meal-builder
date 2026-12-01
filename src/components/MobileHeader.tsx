@@ -41,7 +41,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   };
 
   return (
-    <header className="sm:hidden sticky top-0 z-30 bg-stone-50/95 dark:bg-[#141210]/95 backdrop-blur-md border-b-2 border-stone-900 dark:border-stone-800 px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top,14px))] pb-3.5 flex items-center justify-between shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
+    <header className="sm:hidden shrink-0 relative z-30 bg-stone-50/95 dark:bg-[#141210]/95 backdrop-blur-md border-b-2 border-stone-900 dark:border-stone-800 px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top,14px))] pb-3.5 flex items-center justify-between shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
       {/* Left: meal time, then the greeting as the title. Takes all the room the buttons leave. */}
       <div className="flex flex-col min-w-0 flex-1 pr-3">
         <span className="text-xs font-bold text-stone-600 dark:text-stone-400 leading-tight">
