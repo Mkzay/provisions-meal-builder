@@ -20,6 +20,7 @@ import {
 } from "@/lib/types";
 import React, { useMemo, useState } from "react";
 import { SavedRecipeForm } from "./SavedRecipeForm";
+import { ScreenBackButton } from "@/components/ScreenBackButton";
 
 interface SavedRecipesModalProps {
   isOpen: boolean;
@@ -128,15 +129,14 @@ export const SavedRecipesModal: React.FC<SavedRecipesModalProps> = ({
     <ModalShell
       onClose={onClose}
       label="Saved recipes"
-      handleClassName="-mt-3 mb-1"
+      variant="screen"
       panelClassName="relative w-full max-w-2xl bg-white dark:bg-[#141210] border-t-2 sm:border-2 border-stone-900 dark:border-stone-700 rounded-t-3xl sm:rounded-3xl shadow-brutal dark:shadow-brutal-dark p-5 sm:p-7 max-h-[85vh] sm:max-h-[90vh] flex flex-col"
     >
-          {/* Mobile Bottom Drawer Drag Handle */}
-          <div className="w-12 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-full mx-auto mb-3 sm:hidden shrink-0" />
 
           {/* Header */}
-          <div className="flex items-center justify-between pb-4 border-b-2 border-stone-900/10 dark:border-stone-700/60 shrink-0">
-            <div className="flex items-center gap-2.5">
+          <div className="flex items-center justify-between gap-2 pb-4 border-b-2 border-stone-900/10 dark:border-stone-700/60 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <ScreenBackButton onClick={onClose} />
               <div className="p-2 rounded-xl bg-orange-200 dark:bg-orange-950/60 border-2 border-stone-900 dark:border-orange-700 shadow-brutal-xs">
                 <BookmarkSimple size={20} weight="fill" className="text-stone-900 dark:text-orange-300" />
               </div>
@@ -151,8 +151,8 @@ export const SavedRecipesModal: React.FC<SavedRecipesModalProps> = ({
             </div>
             <button
               onClick={onClose}
-              className="inline-flex items-center justify-center min-h-11 min-w-11 p-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-900 dark:text-stone-100 shadow-brutal-xs transition-transform active:translate-x-0.5 active:translate-y-0.5"
-              aria-label="Close modal"
+              className="hidden lg:inline-flex items-center justify-center min-h-11 min-w-11 p-1.5 rounded-xl border-2 border-stone-900 dark:border-stone-700 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-900 dark:text-stone-100 shadow-brutal-xs transition-transform active:translate-x-0.5 active:translate-y-0.5"
+              aria-label="Close saved recipes"
             >
               <X size={18} weight="bold" />
             </button>
