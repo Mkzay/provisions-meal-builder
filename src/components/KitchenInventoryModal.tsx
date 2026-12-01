@@ -42,6 +42,7 @@ interface InventoryRowItem {
   available: boolean;
   kcalPer100g?: number;
   kcalSource?: string;
+  focusCalories?: boolean;
 }
 
 export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
@@ -260,10 +261,21 @@ export const KitchenInventoryModal: React.FC<KitchenInventoryModalProps> = ({
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <span className="text-xs text-stone-500 dark:text-stone-400 font-medium truncate">{item.mealTypes.join(" • ")}</span>
-                        {item.kcalPer100g !== undefined && (
+                        {item.kcalPer100g !== undefined ? (
                           <span className="shrink-0 text-xs font-bold text-stone-700 dark:text-stone-300" title={item.kcalSource}>
                             · {Math.round(item.kcalPer100g)} kcal/100 g
                           </span>
+                        ) : (
+                          onUpdateSupply && (
+                            <button
+                              type="button"
+                              onClick={() => setEditingItem({ ...item, focusCalories: true })}
+                              aria-label={`Add calories for ${item.name}`}
+                              className="shrink-0 inline-flex items-center min-h-11 -my-3 px-1 text-xs font-black text-amber-800 dark:text-amber-400 underline underline-offset-2"
+                            >
+                              + Add kcal
+                            </button>
+                          )
                         )}
                       </div>
                     </div>

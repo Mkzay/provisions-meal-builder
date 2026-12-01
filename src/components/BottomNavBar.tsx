@@ -24,7 +24,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#141210]/95 backdrop-blur-md border-t-2 border-stone-900 dark:border-stone-800 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden shadow-[0_-4px_12px_rgba(0,0,0,0.06)]"
+      className="shrink-0 relative z-40 bg-white/95 dark:bg-[#141210]/95 backdrop-blur-md border-t-2 border-stone-900 dark:border-stone-800 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden shadow-[0_-4px_12px_rgba(0,0,0,0.06)]"
     >
       <div className="flex items-center justify-around max-w-md mx-auto">
         {/* Builder Tab */}

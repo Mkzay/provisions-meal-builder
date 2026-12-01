@@ -178,9 +178,10 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
               <span className="text-xs font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
                 Protein Source
               </span>
-              <h4 className="text-base sm:text-lg font-display font-black text-stone-900 dark:text-stone-100 truncate">
+              <h4 className="text-base sm:text-lg font-display font-black text-stone-900 dark:text-stone-100 break-words">
                 {selectedProtein ? selectedProtein.name : "None / Plain Base"}
               </h4>
+              {selectedProtein && <KcalTag kcalPer100g={selectedProtein.kcalPer100g} source={selectedProtein.kcalSource} />}
               {selectedProtein && renderMicroTags(selectedProtein.nutrientTags)}
             </div>
           </div>
@@ -259,11 +260,22 @@ export const PairingCustomizer: React.FC<PairingCustomizerProps> = ({
               <span className="text-xs font-black uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
                 Greens, Accents &amp; Sides
               </span>
-              <h4 className="text-base sm:text-lg font-display font-black text-stone-900 dark:text-stone-100 truncate">
+              <h4 className="text-base sm:text-lg font-display font-black text-stone-900 dark:text-stone-100 break-words">
                 {selectedSupplementaries.length > 0
                   ? selectedSupplementaries.map((s) => s.name).join(", ")
                   : "None selected"}
               </h4>
+              {selectedSupplementaries.some((s) => s.kcalPer100g !== undefined) && (
+                <span className="flex flex-wrap gap-x-2">
+                  {selectedSupplementaries
+                    .filter((s) => s.kcalPer100g !== undefined)
+                    .map((s) => (
+                      <span key={s.id} className="text-xs font-bold text-stone-600 dark:text-stone-400">
+                        {s.name}: <KcalTag kcalPer100g={s.kcalPer100g} source={s.kcalSource} />
+                      </span>
+                    ))}
+                </span>
+              )}
               {selectedSupplementaries.length > 0 && (
                 <span className="text-xs font-black text-purple-900 dark:text-purple-300 bg-purple-100 dark:bg-purple-950/60 px-2 py-0.5 rounded-full border border-purple-300 dark:border-purple-800 inline-block mt-0.5">
                   {selectedSupplementaries.length} selected

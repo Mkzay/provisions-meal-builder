@@ -159,6 +159,25 @@ button, a, [role="button"], input, select, textarea, label {
   }
 }
 
+/* The app's one scrolling area. Its own bounce stays; it never drags the page. */
+.app-scroll {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Phones and touch screens: no visible scrollbars anywhere, momentum scrolling kept.
+   Desktop with a mouse keeps the thin styled scrollbar above. */
+@media (max-width: 1023px), (pointer: coarse) {
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
 /* Prevent modal scrolling from chaining/rubberbanding to parent background */
 .modal-scroll-contain {
   overscroll-behavior-y: contain;

@@ -35,7 +35,7 @@ import { useSavedRecipes } from "@/lib/useSavedRecipes";
 import { useNotificationRunner } from "@/lib/useNotificationRunner";
 import { AnimatePresence, motion } from "framer-motion";
 import { useSession } from "next-auth/react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 const KITCHEN_LOADER = (
   <PulsingLogoLoader label="Opening your kitchen..." sublabel="Checking in-stock ingredients & pantry staples" />
@@ -105,6 +105,8 @@ function MealBuilderApp({ owner }: { owner: string }) {
     }
   });
   const [activeNavTab, setActiveNavTab] = useState<NavTabId>("builder");
+  // The one scrolling area of the app (see the locked shell below).
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchClientProfile(owner).then((p) => {
@@ -152,7 +154,7 @@ function MealBuilderApp({ owner }: { owner: string }) {
     if (tab === "builder") {
       // Never throw away a meal in progress: "Back to meal selection" is the way to start over.
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      scrollRef.current?.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
     } else if (tab === "recipes") {
       openSavedRecipes();
     } else if (tab === "pantry") {
@@ -167,7 +169,7 @@ function MealBuilderApp({ owner }: { owner: string }) {
   }
 
   return (
-    <div className="min-h-full flex flex-col justify-between pb-24 sm:pb-0">
+    <div className="h-[100dvh] flex flex-col overflow-hidden">
       {/* Contextual Mobile Header */}
       <MobileHeader
         owner={owner}
@@ -176,6 +178,7 @@ function MealBuilderApp({ owner }: { owner: string }) {
         onOpenWalkthrough={() => setIsWalkthroughOpen(true)}
       />
 
+      <div ref={scrollRef} className="app-scroll flex-1 min-h-0 overflow-y-auto">
       <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-3 sm:py-6">
         {/* Desktop Header */}
         <div className="hidden sm:block">
@@ -358,6 +361,7 @@ function MealBuilderApp({ owner }: { owner: string }) {
             />
           </div>
         </div>
+      </div>
       </div>
 
       {/* Post-Meal Leftover Modal */}
